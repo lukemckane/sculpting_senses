@@ -446,11 +446,32 @@ checklist into a show-run checklist.
 ---
 
 ## 7. Capability Notes (agent fills in)
-- MCP toolsets available:
-- Can start/stop PIE via MCP? :
-- How to save all dirty packages:
-- How to capture an image (viewport / render target):
-- Editor Python available? :
+- MCP toolsets available (tool-search mode: only `list_toolsets` / `describe_toolset` / `call_tool`):
+  EditorAppToolset (PIE, viewport capture, camera, selection, SearchCVars [read-only]), LogsToolset,
+  Actor, Asset, Blueprint, CurveTable, DataAsset, DataTable, Material, MaterialInstance, Object
+  (get/set/list properties incl. CDOs, search_subclasses), Primitive, Scene, SkeletalMesh,
+  StaticMesh, StringTable, Texture, Fab, AgentSkill, **ProgrammaticToolset** (sandboxed Python that
+  batches tool calls: `execute_tool(name, json_str)`; only json/math/re/copy/time/datetime; it
+  can't call describe_toolset). **No Niagara, MetaSound, console-command or editor-Python toolsets.**
+  `describe_toolset BlueprintTools` is ~72 KB, so don't re-run it. Key Blueprint tools: create, add_variable /
+  add_struct_variable / add_object_variable, add_function_graph, add_function_param,
+  add_event_dispatcher, write_graph_dsl / read_graph_dsl / get_graph_dsl_docs (S-expression DSL:
+  `(event X ...)`, `(fn F (a b) ...)`, `(bind v (Cat|Node :Pin v))`, `(Variables|Default|GetFoo)`,
+  quote class/asset/enum strings), find_node_types, get_node_type_pins, compile_blueprint.
+- Can start/stop PIE via MCP? : YES. `EditorAppToolset.StartPIE {options:{bSimulate,playMode:"PlayMode_InViewPort",warmupSeconds}}` / `StopPIE` / `IsPIERunning`. VR mode is downgraded to viewport, so VR Preview is always [HUMAN].
+- How to save all dirty packages: `AssetTools.save_assets {asset_paths: []}` (empty list = save all dirty).
+- How to capture an image (viewport / render target): `EditorAppToolset.CaptureViewport` (optional captureTransform, annotations) returns PNG inline. All params are REQUIRED: pass captureTransform plus annotations with gridSpacing 0 / maxLabelDistance 0 to disable them, and bShowUI false. The result is ~1 MB of base64, so Claude Code spills it to a tool-results file. Decode it with python (`json.load → returnValue.image.data → b64decode`), shrink it with PIL to ~640px in the scratchpad, then Read it. Verified A1. `CaptureAssetImage` for asset thumbnails (try it on RT_FloorProjection in D1).
+- Read logs: `LogsToolset.GetLogEntries {category:"", pattern:"\\[Sculpt\\]", maxEntries:N}`.
+- Editor Python available? : The PythonScriptPlugin is loaded, but no MCP tool exposes it. `BlueprintTools.create` works for Actor and
+  EditorUtilityObject parents. It FAILS for BlueprintFunctionLibrary and for
+  ModelContextProtocolEditorToolLibrary(-Blueprint), and pops a modal "Cannot create a blueprint
+  based on class" dialog in the editor. **Never retry those via MCP.** A custom MCP tool library
+  (for console/Python) would have to be made by hand in the Content Browser.
+- Console commands: no MCP tool. Fallback: set engine/project settings via ObjectTools on CDOs
+  (e.g. `/Script/Engine.Default__RendererSettings`), or a dev actor that calls Execute Console
+  Command on BeginPlay during PIE.
+- Niagara / MetaSounds: classes exist (NiagaraSystem, MetaSoundSource, MetaSoundSourceBuilder) but
+  there are no editing tools. They need a hand-made custom tool, the human building them, or a runtime alternative.
 - Spectator screen node names in 5.8:
 - Spatialization method used:
 - Project rendering settings chosen:
@@ -463,7 +484,7 @@ checklist into a show-run checklist.
 ---
 
 ## 8. Progress
-- [ ] A1  - [x] A2  - [ ] A3  - [ ] A4
+- [x] A1  - [x] A2  - [ ] A3  - [ ] A4
 - [ ] B1  - [ ] B2  - [ ] B3 [HUMAN]
 - [ ] C1  - [ ] C2  - [ ] C3
 - [ ] D1  - [ ] D1-[HUMAN] projector  - [ ] D2  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
@@ -475,17 +496,20 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L
-**IN PROGRESS:** A1, list unreal-mcp toolsets, test one call each, fill §7
+**IN PROGRESS:** none
 **Last session summary:** Setup session: git + LFS + GitHub remote done (A2). Found MCP server wasn't auto-starting; human enabled Auto Start Server and relaunched. Server confirmed answering at 127.0.0.1:8000/mcp. Session restarted so Claude Code loads the `unreal-mcp` tools.
 **Next step:** A1: confirm `unreal-mcp` tools are loaded (list_toolsets), test one call per toolset, fill §7.
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
--
+- The MCP has no Niagara / MetaSound / console / editor-Python tools (§7). The plan is to have the human make one custom
+  "MCP Editor Tool Library" Blueprint by hand (Content Browser right-click), which I then fill with
+  RunConsole / RunPython functions. Waiting on whether that menu entry exists.
 **`[HUMAN]` actions waiting:**
 -
 **Log** (one line per completed step, newest last):
 - 2026-12-01 A2: git repo (main) + LFS for uasset/umap/media, UE .gitignore, .mcp.json for unreal-mcp. A1 blocked on MCP connection.
+- 2026-12-01 A1: toolsets mapped (§7). PIE, save, logs and viewport capture verified. Gap: no Niagara/MetaSound/console/Python tools.
 
 **Template for the wrap-up rewrite:**
 ```
