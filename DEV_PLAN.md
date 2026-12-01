@@ -474,8 +474,8 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** /usage at 10% used (~90% left) → up to 4 M-sized steps or 2 L
-**IN PROGRESS:** none
+**Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L
+**IN PROGRESS:** A1, list unreal-mcp toolsets, test one call each, fill §7
 **Last session summary:** Setup session: git + LFS + GitHub remote done (A2). Found MCP server wasn't auto-starting; human enabled Auto Start Server and relaunched. Server confirmed answering at 127.0.0.1:8000/mcp. Session restarted so Claude Code loads the `unreal-mcp` tools.
 **Next step:** A1: confirm `unreal-mcp` tools are loaded (list_toolsets), test one call per toolset, fill §7.
 **Gotchas / things that didn't work:**
