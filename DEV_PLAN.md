@@ -1,0 +1,497 @@
+# DEV_PLAN.md: Multisensory Sculpture Experience (UE 5.8, Blueprint-only)
+
+> **For the Claude Code agent working in this project.** Read this whole file at the start of
+> every session, then go straight to **§9 Session Handoff** and **§8 Progress**.
+> Your job is to work through the steps in order, verify each one, and always leave the
+> project in a state where the next session can pick up cleanly.
+
+---
+
+## 0. The project in one paragraph
+
+A participant wearing a Quest headset (Air Link to this PC, run with **VR Preview in the editor**)
+walks a dark, foggy, seemingly endless space. Abstract geometric **entities** with personalities
+(Monolith, Choir, Tendril, Weaver, Facet, Murmuration) appear, lure and lead them around, using
+dim light, spatialized sound and controller haptics. (A SubPack bass backpack is fed from the
+headphone signal, so it is **not** a separate audio output.) As the participant moves, a
+**sculpture grows in real time**: their floor position sets its X/Y, time sets its height
+(rising at a constant rate, so it looks like a growing tree), and the entity they are following
+or looking at, plus pauses, decide what kind of pieces get added. **The participant never sees
+the sculpture.** A top-down view of it is projected onto the physical floor so onlookers watch a
+"painting" being made.
+
+**Visual language:** near-black void, low-contrast fog, self-lit geometry, cubist fragmentation,
+brutalist mass, Golan Levin-style generative line work. Palette: Monolith cold white, Choir warm
+amber, Tendril teal, Weaver violet-white, Facet ice blue, Murmuration warm white.
+
+---
+
+## 1. Hard rules (read every session)
+
+1. **Blueprint + Niagara + MetaSounds + Materials only. No C++.** The human does not want to
+   compile. Editor Python and MCP tools are fine for *building* assets, but nothing the
+   experience needs at runtime may depend on Python.
+2. **Everything procedural, nothing hard-coded.** Every distance, size, rate, count, color and
+   duration lives in `DA_ExperienceSettings` (§3). Blueprints read from it. If you catch
+   yourself typing a literal distance into a Blueprint graph, stop and add a setting instead.
+   Changing `SpaceWidthCm`/`SpaceDepthCm` must correctly resize the floor, bounds, entity paths,
+   sculpture mapping and projection, with nothing else touched.
+3. **Units are centimeters (Unreal default).** The default space is 15 ft × 15 ft = **457.2 × 457.2 cm**.
+4. **Small steps.** Each MCP tool call runs on the game thread and Claude Code times out around
+   120 s, so split big operations (e.g. creating 20 assets = several calls). Never batch huge
+   graph edits into one call.
+5. **Verify, don't assume.** Every step has an *Acceptance* check. Run it. Look at the result
+   (scene capture images, screenshots, logs, asset listings). If you can't verify something
+   yourself, it's a `[HUMAN]` check (rule 6).
+6. **`[HUMAN]` checkpoints:** stop, write exactly what the human should do and what to look
+   for, and wait. Never mark a `[HUMAN]` item done yourself.
+7. **Always-ready-to-stop** (see §2). After every step: save all, commit, update §8 and §9.
+8. **Safety.** Entities must never lead the participant outside the play space minus
+   `SafetyMarginCm`. Any code that picks a target position must clamp it to the inset bounds.
+9. **Don't silently change the design.** If something in this plan is impossible or clearly
+   worse than an alternative, write the issue in §9 "Questions for human", pick the safest
+   option that keeps moving, and say so in your report.
+10. **UE 5.8 is new.** If a node, setting or Python API named here doesn't exist, search the
+    engine (MCP object/asset tools, editor Python `dir()`), find the equivalent, and record what
+    you found in §7 Capability Notes so later sessions don't repeat the search.
+
+---
+
+## 2. Token / usage budget protocol (IMPORTANT)
+
+The human's plan has usage limits. When they run out, you stop mid-task with no warning.
+**You cannot directly see how much usage is left**, so this protocol keeps you safe anyway.
+
+### 2.1 Start of session
+1. Read §9 Session Handoff. If it says a step was **IN PROGRESS** when the last session ended,
+   that step may be half-done: inspect the actual assets, run `git status`, and either finish
+   it carefully or roll back the uncommitted changes (`git checkout -- <paths>` / delete partial
+   assets) before continuing.
+2. Ask the human, in one line: *"How much usage do you have left? (run `/usage` and tell me the %)"*.
+   If they don't answer or don't know, assume **LOW**.
+3. Set a session budget from their answer and **write it at the top of §9**:
+
+   | Remaining | Budget for this session |
+   |---|---|
+   | > 60 % | up to 4 M-sized steps, or 2 L |
+   | 30–60 % | up to 2 M-sized steps, no L steps |
+   | 10–30 % | 1 S/M step, then wrap up |
+   | < 10 % or unknown → LOW | only finish/verify the current step, then wrap up |
+
+   Step sizes are marked in §6: **S** ≈ small, **M** ≈ medium, **L** ≈ large.
+
+### 2.2 During the session
+- **Before** starting a step, write to §9: `IN PROGRESS: <step id>, <one-line plan>`, then commit.
+  (This way a hard cutoff mid-step leaves a breadcrumb.)
+- **After** finishing a step: save all dirty packages, `git add -A && git commit`, tick the box
+  in §8, clear the IN PROGRESS line, and add a one-line log entry in §9.
+- Keep tool output small: list assets with filters, don't dump whole graphs or huge logs into
+  the conversation.
+- If the conversation gets long (you notice context compaction or a "context low" warning),
+  treat it as a **wrap-up trigger**.
+
+### 2.3 Wrap-up triggers: stop starting new work when ANY of these happen
+- You've used your session budget from §2.1.
+- The human says "wrap up", "stop" or "I'm going to bed".
+- Any message or warning about approaching usage/rate limits or a low context window.
+- Two tool calls in a row time out or the MCP connection drops.
+
+### 2.4 Wrap-up procedure (do it in this order, it's short on purpose)
+1. Get the current step to a clean state: finish it if it's under ~2 tool calls away,
+   otherwise revert its partial changes.
+2. Save all, commit with message `WIP handoff: <summary>` (or a normal message if clean).
+3. Rewrite §9 Session Handoff using the template there: what got done, exact next step,
+   gotchas, anything the human must do.
+4. Give the human a 3–5 line report and stop.
+
+> Rule of thumb: **the cost of a too-early wrap-up is one wasted step; the cost of being cut
+> off mid-step is a broken project.** When in doubt, wrap up.
+
+---
+
+## 3. Architecture (Blueprint-only)
+
+### 3.1 Folder layout (`/Game/Sculpt/…`)
+```
+Core/        BP_ExperienceSettings, DA_ExperienceSettings, MPC_Experience, enums, structs
+Maps/        L_Experience
+Player/      BP_SculptPawn (from VR template pawn), BP_TraceRecorder (component)
+Space/       BP_PlaySpace
+Sculpture/   BP_SculptureGenerator, DT_PieceRules, M_SculptureHeight
+Projection/  BP_FloorProjector, RT_FloorProjection, EUW_ProjectorWindow (fallback)
+Entities/    BP_EntityBase, BP_Entity_<Name>, Materials/, Niagara/
+Audio/       MS_<Entity>, ATT_Entity, SC_Master (submix/mix if needed)
+Haptics/     HFX_<Entity>
+Director/    BP_ExperienceDirector
+Dev/         BP_FakeParticipant, BP_DebugOverlay, SG_RecordedWalk (SaveGame)
+```
+
+### 3.2 Core types
+- **Enum `E_EntityType`**: None, Monolith, Choir, Tendril, Weaver, Facet, Murmuration
+- **Enum `E_EntityState`**: Dormant, Emerging, Luring, Leading, HandingOff, Fading
+- **Struct `S_TraceSample`**: TimeSec (float), FloorPos (Vector2D, cm, relative to play-space
+  center), HeadHeightCm, Velocity (Vector), bDwelling (bool), DwellSec (float),
+  LeadEntity (E_EntityType), GazeEntity (E_EntityType)
+- **Struct `S_PieceRule`** (row of `DT_PieceRules`): Entity, PieceKind (Box/Orb/Stem/Branch/Thread/Shard/Dust),
+  SpawnEveryNSamples, CountPerSpawn, ScaleMin, ScaleMax, OffsetRadiusCm, DwellMultiplier,
+  bConnectToTrunk
+
+### 3.3 `DA_ExperienceSettings` (instance of `BP_ExperienceSettings`, a PrimaryDataAsset)
+Single source of truth. Initial values:
+
+| Setting | Default | Notes |
+|---|---|---|
+| SpaceWidthCm / SpaceDepthCm | 457.2 / 457.2 | 15 × 15 ft |
+| SafetyMarginCm | 45 | entities never target closer than this to the edge |
+| ExperienceDurationSec | 420 | 7 min; demo can override to 180 |
+| SampleRateHz | 10 | trace sampling |
+| SculptureHeightCm | 300 | final height when duration ends |
+| SculptureXYScale | 1.0 | sculpture X/Y = floor position × this |
+| DwellSpeedCmPerSec / DwellMinSec | 12 / 1.2 | below this speed for this long = pause |
+| GazeConeDeg | 15 | entity counts as "looked at" inside this cone |
+| EntityHoverMinCm / MaxCm | 110 / 210 | entity height band |
+| LeadDurationSec | 60 | per entity before handoff (demo: 45) |
+| EntitySequence | [Monolith, Choir] | demo order; full later |
+| MaxSculptureInstances | 6000 | hard cap across all piece types |
+| bUseVolumetricFog | true | toggle for perf testing |
+| FogDensity | 0.04 | tune in headset |
+| ProjectionRTSize | 2048 | |
+| ProjectionOffsetCm / ProjectionYawDeg / ProjectionScale | (0,0) / 0 / 1.0 | projector calibration |
+| bUseFakeParticipant | false | dev: drive the system without a headset |
+| RandomSeed | 1 | all procedural randomness uses streams seeded from this |
+| EntityColors (map E_EntityType→LinearColor) | see §0 palette | |
+
+Also push frequently used values into **`MPC_Experience`** (Material Parameter Collection):
+`SculptureBaseZ`, `SculptureHeightCm`, `GlobalPresence`, `TimeNormalized`.
+
+### 3.4 Runtime data flow
+```
+VR camera (or BP_FakeParticipant)
+   └─► BP_TraceRecorder (on pawn, samples at SampleRateHz) ──OnSample(S_TraceSample)──┐
+BP_ExperienceDirector ─ sets LeadEntity, spawns/fades entities ───────────────────────┤
+BP_EntityBase (each) ─ reports gaze, drives audio/haptics, reads participant pos      │
+                                                                                      ▼
+                                                        BP_SculptureGenerator (real time)
+                                                        HISM pieces, all flagged
+                                                        "Visible In Scene Capture Only"
+                                                                      │
+                                       BP_FloorProjector (ortho SceneCapture2D, top-down,
+                                       ShowOnly = sculpture) ─► RT_FloorProjection
+                                                                      │
+                                    Spectator Screen (mode: Texture) on the PC mirror window
+                                    → that window is fullscreened on the projector display
+```
+**Key trick:** the sculpture lives *in the same space as the participant* (centered on the play
+space, growing upward) but every sculpture component has **Visible In Scene Capture Only = true**,
+so the VR camera never renders it and the floor capture does. Height is encoded as color
+(`M_SculptureHeight`: dim blue at the base → white at the crown) because the projection is top-down.
+
+### 3.5 Real time vs dev input
+The live experience only uses the headset. For development, `BP_TraceRecorder` takes a
+**tracked source**: the VR camera when in VR, or `BP_FakeParticipant` (an invisible actor that
+random-walks inside the bounds, pauses sometimes, and drifts toward the current lead entity) when
+`bUseFakeParticipant` is true. Recorded real walks can be saved to `SG_RecordedWalk` (SaveGame)
+and replayed through the same pipeline. **Same code path either way.**
+
+---
+
+## 4. How to verify things as an agent
+- **Images:** use the Scene Capture toolset (or `HighResShot` via the Console toolset) to save PNGs
+  of (a) the editor viewport, (b) `RT_FloorProjection`. Open and look at the image.
+- **Logs:** Blueprints should `Print String` / log key events with a `[Sculpt]` prefix during
+  dev; read the output log via MCP.
+- **PIE:** if the MCP can start/stop Play-In-Editor (non-VR), use it with
+  `bUseFakeParticipant = true`. If it can't, that's a `[HUMAN]` "press Play, wait N seconds,
+  press Stop".
+- **Perf:** Perf toolset / `stat unit`, `stat gpu`. Real VR perf is always `[HUMAN]`.
+- Record anything you learn about tool behavior in §7.
+
+---
+
+## 5. Demo scope for tomorrow 6 pm (the cut line)
+
+**Must have:** VR room from parameters, fog, real-time sculpture, floor projection, Monolith
+entity leading the participant, its sound.
+**Should have:** Choir entity + handoff, haptics.
+**Cut order if late:** haptics → Choir → fog polish. Never cut: sculpture + projection + one entity.
+After §6 step D8 passes, **stop feature work** and only fix bugs until the demo.
+
+---
+
+## 6. Steps
+
+Format: **ID: title** [size] → tasks → *Acceptance*.
+
+### Phase A: Setup
+
+**A1: Capability check** [S]
+- List which MCP toolsets are available (actors, Blueprints, materials, Niagara, MetaSounds,
+  Scene Capture, Console, Perf, Input, editor Python?). Test one trivial call each.
+- Check whether you can: start/stop PIE, save all, run console commands, capture an image.
+- Write results to §7.
+- *Acceptance:* §7 filled in; you know how to save, capture images and run PIE (or know it's HUMAN).
+
+**A2: Git + LFS** [S]
+- If not already a repo: `git init`, `git lfs install`, track `*.uasset *.umap *.wav *.png *.exr`
+  with LFS, add a UE `.gitignore` (Binaries/, Intermediate/, Saved/, DerivedDataCache/, .vs/).
+- First commit including DEV_PLAN.md and CLAUDE.md.
+- *Acceptance:* `git log` shows the commit; `git lfs ls-files` lists assets.
+
+**A3: Project settings sanity for PC VR via Air Link** [S]
+- Confirm OpenXR plugin enabled, Forward Shading ON, Instanced Stereo ON, MSAA (or TSR if MSAA
+  looks bad with emissives; note choice), Mobile HDR irrelevant (PC).
+- Disable "Realtime" in editor viewports during VR preview (note for human).
+- Do **not** enable Lumen/Nanite-heavy features; this is emissive + fog.
+- *Acceptance:* settings listed in §7.
+
+**A4: Core types + settings asset** [M]
+- Create enums, structs, `BP_ExperienceSettings`, `DA_ExperienceSettings` (values from §3.3),
+  `MPC_Experience`.
+- *Acceptance:* assets exist; reading a value from DA in a test Blueprint prints correctly.
+
+### Phase B: Space and player
+
+**B1: Level + PlaySpace** [M]
+- `L_Experience`: empty level, no sky, no directional light. Unbound PostProcessVolume:
+  manual exposure (fixed), bloom on (moderate), film grain on (light; helps hide Air Link
+  banding), vignette light, auto-exposure OFF.
+- `BP_PlaySpace` (placed at origin): reads settings; construction script builds a floor plane
+  scaled to Width × Depth (very dark, slightly glossy material), and in dev builds draws a debug
+  boundary rectangle (hidden in game via a setting `bShowDebugBounds`).
+  Functions: `GetBounds()`, `GetInsetBounds()`, `ClampToInset(Vector)`, `FloorToSculpture(Vector2D)`.
+  Floor beyond the space: a large very dark plane so the void feels endless (no visible edge).
+- ExponentialHeightFog: density/color from settings, volumetric fog toggle from settings.
+- *Acceptance:* change SpaceWidthCm to 600 → floor/bounds update; change back.
+
+**B2: VR pawn** [M]
+- Duplicate the VR template pawn → `BP_SculptPawn`. Remove teleport, snap turn, grab/menu
+  logic: **physical walking only**. Controllers: keep tracking; render a tiny faint ring or nothing.
+- Player start at play-space center. Tracking origin = Floor.
+- Add `BP_TraceRecorder` component (stub for now).
+- *Acceptance:* PIE (non-VR) spawns the pawn at center without errors.
+
+**B3: `[HUMAN]` First headset test** [S for agent]
+- Write precise instructions for the human: Air Link connected, VR Preview, walk the 15×15 area.
+- Ask them to report: (1) framerate feel / `stat unit` if possible, (2) visible **banding** in
+  the fog, (3) **tracking stability in the dark room**, (4) whether the floor is at the right height.
+- Record answers in §9. If banding is bad → raise grain, add dither, lower fog contrast. If perf
+  bad → `bUseVolumetricFog=false` and fake fog with gradient/depth-fade cards (log decision).
+
+### Phase C: Trace + sculpture (the core)
+
+**C1: Trace recorder** [M]
+- `BP_TraceRecorder`: timer at 1/SampleRateHz. Source = VR camera world location, or
+  `BP_FakeParticipant` if `bUseFakeParticipant`. Compute FloorPos relative to play-space center,
+  velocity, dwell (speed < DwellSpeedCmPerSec for ≥ DwellMinSec), GazeEntity (closest entity within
+  GazeConeDeg of camera forward), LeadEntity (from Director, default None).
+- Event dispatcher `OnSample(S_TraceSample)`. Keep a ring buffer of the last N samples.
+- Optional: Start/Stop recording into `SG_RecordedWalk`; replay mode feeds saved samples through `OnSample`.
+- *Acceptance:* with fake participant in PIE, log shows ~10 samples/sec with sensible values.
+
+**C2: Fake participant** [S]
+- `BP_FakeParticipant`: random walk with turning noise inside inset bounds, random pauses
+  (1–4 s), soft attraction toward the current lead entity. Seeded by RandomSeed.
+- *Acceptance:* debug-draw its path for 30 s in PIE; it stays inside bounds and pauses visibly.
+
+**C3: Sculpture generator, trunk + pieces** [L]
+- `BP_SculptureGenerator` at play-space center. Binds to `OnSample`.
+- Height Z = elapsed / ExperienceDurationSec × SculptureHeightCm (constant rise).
+  Point = (FloorPos × SculptureXYScale, Z).
+- **Trunk:** HISM of a cylinder; each new sample adds a segment from the previous point to the
+  current one (position at midpoint, rotation along the segment, length scaled). Thicker near the
+  base (scale by 1 − 0.6 × t).
+- **Pieces:** read `DT_PieceRules` for the current LeadEntity (fallback GazeEntity, else trunk only).
+  One HISM per PieceKind (Box = cube, Orb = sphere, Stem/Branch/Thread = thin cylinder,
+  Shard = flat plane/triangle mesh, Dust = tiny sphere). Dwell multiplies scale and count.
+  Use a RandomStream seeded from RandomSeed.
+  Initial rules: Monolith → Box (grid-aligned yaw 0/90, every 2 samples); Choir → Orb on a Stem
+  radiating outward/upward (2 per sample). Others added in Phase E.
+- **Every** HISM: `Visible In Scene Capture Only = true`, no collision, no shadows.
+- Enforce MaxSculptureInstances; `ResetSculpture()` clears all.
+- Material: `M_SculptureHeight` (unlit/emissive; color ramp by (WorldZ − SculptureBaseZ)/SculptureHeightCm:
+  dim blue → periwinkle → warm white). Per-entity tint optional via per-instance custom data.
+- *Acceptance:* PIE with fake participant for 60 s (duration temporarily 60), then capture a
+  top-down image and a 3/4 image (temporarily set a debug flag that turns Visible-In-Scene-Capture-Only
+  off) → a rising, branching form is visible; the VR/viewport camera does **not** see it normally.
+
+### Phase D: Projection, first entities, demo
+
+**D1: Floor projector** [M]
+- `BP_FloorProjector`: SceneCaptureComponent2D, orthographic, positioned above center looking
+  straight down, OrthoWidth = max(Width, Depth) × ProjectionScale, yaw = ProjectionYawDeg, offset
+  from settings. PrimitiveRenderMode = Show Only List (add the generator's HISMs; re-add if
+  recreated). Capture every frame (or 30 Hz). Background black. Target `RT_FloorProjection`
+  (ProjectionRTSize, RGBA8 or RGBA16f).
+- On BeginPlay (pawn or director): **Set Spectator Screen Mode → Texture**, **Set Spectator
+  Screen Texture → RT_FloorProjection**. (Find exact UE 5.8 node names; record in §7.)
+- Fallback if spectator screen doesn't work in VR Preview: `EUW_ProjectorWindow`, an Editor
+  Utility Widget showing the render target full-bleed, which the human drags to the projector
+  display and maximizes.
+- *Acceptance:* PIE with fake participant: the PIE window (or EUW) shows the top-down sculpture painting.
+- **`[HUMAN]`**: with the projector, check orientation (participant walks toward a wall → the
+  painting extends toward the same wall), scale and alignment; adjust the three calibration settings.
+
+**D2: Entity base** [L]
+- `BP_EntityBase` (Actor): vars EntityType, State, Presence (0–1), personality params
+  (MoveSpeedCmPerSec, Acceleration, Jitter, PreferredDistanceCm, WaitPatienceSec, HoverHeightCm).
+- **Movement:** picks waypoints inside inset bounds (RandomStream). While **Leading**: moves to
+  the next waypoint, but **waits** if the participant is farther than PreferredDistanceCm × 1.5
+  (it guides, never runs off). While **Luring**: drifts slowly and pulses brighter when not looked at.
+  Avoid ending up at a wall: if the participant is near an edge, choose waypoints toward the center.
+- **Presence:** Emerging fades 0→1 over ~3 s, Fading 1→0, via a dynamic material instance
+  scalar + Niagara user parameter + audio volume.
+- Gaze: `IsLookedAt()` using GazeConeDeg; reports to the recorder.
+- Dispatchers: OnStateChanged.
+- *Acceptance:* a grey placeholder child (cube) leads the fake participant around for 60 s in
+  PIE, never outside inset bounds (log max distance from center).
+
+**D3: Monolith** [L]
+- `BP_Entity_Monolith` (child of base). Construction script stacks 5–7 boxes (RandomStream sizes,
+  slight offsets, yaw 0/90) → two looks per box: dark concrete body + **edge glow** material
+  (`M_EdgeGlow`: emissive where face UV is near 0 or 1; color from EntityColors; × Presence).
+  Inner light slit (thin emissive plane, brighter). Optional small point light for fog glow.
+- `NS_MonolithSatellites`: Niagara mesh-particle cubes orbiting, positions snapped to a grid
+  (rigid feel), user param Presence.
+- Personality: slow, heavy, straight-line moves, long waits, turns in 90° increments.
+- *Acceptance:* capture image looks like a stacked brutalist block with glowing edges in fog.
+
+**D4: Choir** [M]   *(cut-able)*
+- `BP_Entity_Choir`. `NS_Choir`: (1) small emissive orbs, curl-noise drift, random sizes;
+  (2) a few large orbs with **Fresnel rim** material (dark core, amber rim); (3) dust sprites.
+- Personality: bobbing, playful, orbits the participant at a short distance, quick small moves.
+- *Acceptance:* capture image shows a floating orb cloud; it bobs in PIE.
+
+**D5: Director (minimal)** [M]
+- `BP_ExperienceDirector`: on Start: reset sculpture, wait ~5 s in darkness, then for each
+  entity in EntitySequence: spawn at an inset-bound point ~2 m from the participant → Emerging →
+  Luring until looked at (or 10 s) → Leading for LeadDurationSec → HandingOff (next entity
+  emerges, current one fades) → … At ExperienceDurationSec: all fade, sculpture stops growing,
+  log "[Sculpt] Experience complete".
+- Sets LeadEntity on the recorder. Exposes `Start`/`Reset` (bind to a key or controller button
+  for the operator: e.g. keyboard **R** = reset & restart).
+- *Acceptance:* full fake-participant run (duration 120 s for testing): both entities appear in
+  turn; the sculpture shows Monolith boxes then Choir orbs going up the trunk.
+
+**D6: Sound** [M]
+- `ATT_Entity` attenuation: spatialized, falloff ~ 50 cm inner → 800 cm outer (from settings),
+  focus/air absorption subtle. Spatialization: whatever the engine offers for headphones (HRTF/
+  binaural if available without extra installs; otherwise panning), recorded in §7.
+- `MS_Monolith`: low sustained drone (fundamental ~ 45–55 Hz with a filtered saw/square layer an
+  octave+fifth up), slow amplitude pulses; inputs Presence, Proximity (0–1), bLeading.
+  Strong low end on purpose: this is what the SubPack feels.
+- `MS_Choir`: soft detuned sine/triangle pad cluster + random bell-like plinks; lighter bass.
+- Attach an Audio component to each entity; drive inputs every tick or on a timer.
+- *Acceptance:* in PIE (non-VR), approaching each entity changes volume/pan; log parameter values.
+  **`[HUMAN]`** listen in the headset with the SubPack: is the Monolith felt in the chest?
+
+**D7: Haptics** [S]   *(cut-able first)*
+- `HFX_Monolith`: short square pulses (~0.08 s on, 0.6 s period). `HFX_Choir`: scattered light taps.
+- Play on both controllers while the entity is Luring and on Emerging; intensity × proximity.
+  Fire a soft pulse when the participant **dwells**.
+- *Acceptance:* `[HUMAN]` feels distinct patterns for each entity.
+
+**D8: Demo run-through** [M]
+- Set demo values: ExperienceDurationSec 180–240, LeadDurationSec 45.
+- Fake-participant full run: no errors in log; capture the final projection PNG to `Saved/Demo/`.
+- Write a **Demo Checklist** into §9: launch order (Air Link → editor → open L_Experience →
+  spectator/projector window → VR Preview → press R to start), what to say, how to reset between
+  people, fallbacks (no projector → show the RT on a laptop screen; fog perf issue → toggle).
+- **`[HUMAN]`**: one full in-headset run.
+- *Acceptance:* human confirms the demo works. **Feature freeze until the demo.**
+
+### Phase E: After the demo (finals week)
+
+**E1: Recorded walks + tuning tools** [M]: record real walks during tests; replay them to tune
+piece rules without the headset. Add an in-editor "regenerate from recording" button (Editor
+Utility Widget) for fast look development.
+
+**E2: Tendril** [L]: Niagara ribbons following curl/sine paths, tapered width, glowing nodes.
+Personality: curious, curving paths, gets close then darts away. Pieces: branching curved
+stems (chains of short cylinder instances, or Spline Mesh components if instance chains look bad).
+MetaSound: sweeping filtered texture. Haptics: slow rolling waves.
+
+**E3: Facet** [M/L]: Niagara mesh particles (flat triangle/quad meshes), translucent Fresnel +
+emissive edges, slow tumble. **Alignment moment:** compute the angle between the participant's
+view and a target view direction; blend shard rotations from scattered → "solved" (lined up)
+using that angle. Pieces: flat shards. Sound: glassy tones that resolve into a chord when aligned.
+
+**E4: Murmuration** [L]: GPU Niagara, thousands of tiny shards. Start with a moving attractor +
+curl noise (cheap and convincing); upgrade to Neighbor Grid 3D boids only if time allows. Fast;
+it sets the pace. Pieces: dust clouds. Sound: granular hiss/flutter. Haptics: buzzing scatter.
+
+**E5: Weaver** [L]: points in a few clusters, connected to nearest neighbours by thin lines
+(Niagara ribbons between pairs, or thin cylinder instances recomputed in Blueprint for ~100
+points), long anchor threads into the dark. Shy: backs away if approached directly, comes closer
+when the participant is still. Pieces: threads linking the current point to earlier trunk points.
+Sound: sparse plucks. Do a 1-hour spike first; if Niagara neighbour lines fight you, use instances.
+
+**E6: Full director arc**: sequence of all six entities, overlaps, a quiet ending; operator
+controls (start, reset, skip entity, end) on keyboard keys.
+
+**E7: AI stems swap-in**: import the human's generated stems (seamless loops, same key/tempo),
+replace or layer the MetaSound synths (keep Presence/Proximity inputs). Re-check SubPack feel.
+
+**E8: Look development**: fog color/density, bloom, grain vs Air Link banding, cubist/brutalist
+pass, sculpture color ramp and line weights on the projection.
+
+**E9: Show mode**: one-button reset, save each participant's final projection PNG (and
+optionally a mesh export via an editor utility) named with a timestamp; crash recovery notes.
+
+**E10: Quest 3 test + perf pass**: `[HUMAN]` test on the Quest 3 with the same Link resolution as
+the Quest 2, or adjust. Optimise: instance caps, Niagara counts, translucency.
+
+**E11: Rehearsal + docs**: two full rehearsals in the show room `[HUMAN]`; update the demo
+checklist into a show-run checklist.
+
+---
+
+## 7. Capability Notes (agent fills in)
+- MCP toolsets available:
+- Can start/stop PIE via MCP? :
+- How to save all dirty packages:
+- How to capture an image (viewport / render target):
+- Editor Python available? :
+- Spectator screen node names in 5.8:
+- Spatialization method used:
+- Project rendering settings chosen:
+- Other gotchas:
+  - D: drive doesn't record file ownership → git needed `git config --global --add safe.directory D:/multisensory_vr/Final_Project/Sculpting_Senses`.
+  - Unreal MCP server: `.mcp.json` → `unreal-mcp` at http://127.0.0.1:8000/mcp (copied from D:/multisensory_vr/UE_MCP_setup). Editor must be open with the plugin loaded; Claude Code must be restarted to pick up tools.
+
+---
+
+## 8. Progress
+- [ ] A1  - [x] A2  - [ ] A3  - [ ] A4
+- [ ] B1  - [ ] B2  - [ ] B3 [HUMAN]
+- [ ] C1  - [ ] C2  - [ ] C3
+- [ ] D1  - [ ] D1-[HUMAN] projector  - [ ] D2  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
+- ---- demo cut line ----
+- [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
+
+---
+
+## 9. Session Handoff (rewrite at every wrap-up)
+
+**Session budget:** unknown → LOW (human hasn't reported /usage yet)
+**IN PROGRESS:** none
+**Last session summary:** _(none yet; first session starts at A1)_
+**Next step:** A1 (needs Unreal MCP connected: open editor, restart Claude Code, approve `unreal-mcp`)
+**Gotchas / things that didn't work:**
+-
+**Questions for human:**
+-
+**`[HUMAN]` actions waiting:**
+-
+**Log** (one line per completed step, newest last):
+- 2026-12-01 A2: git repo (main) + LFS for uasset/umap/media, UE .gitignore, .mcp.json for unreal-mcp. A1 blocked on MCP connection.
+
+**Template for the wrap-up rewrite:**
+```
+Session budget: <% reported> → <budget>
+IN PROGRESS: <step or none>  (if not none: what's done, what's left, what's uncommitted)
+Last session summary: <2–4 lines>
+Next step: <id + first concrete action>
+Gotchas: <anything that cost time; exact node/API names discovered>
+Questions for human: <...>
+[HUMAN] actions waiting: <...>
+```

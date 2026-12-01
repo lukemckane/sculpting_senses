@@ -1,0 +1,19 @@
+# Unreal generated
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Build/
+.vs/
+.vscode/
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+# Plugin build outputs
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+# Claude local settings
+.claude/settings.local.json
