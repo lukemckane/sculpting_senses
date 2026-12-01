@@ -457,6 +457,8 @@ checklist into a show-run checklist.
 - Other gotchas:
   - D: drive doesn't record file ownership → git needed `git config --global --add safe.directory D:/multisensory_vr/Final_Project/Sculpting_Senses`.
   - Unreal MCP server: `.mcp.json` → `unreal-mcp` at http://127.0.0.1:8000/mcp (copied from D:/multisensory_vr/UE_MCP_setup). Editor must be open with the plugin loaded; Claude Code must be restarted to pick up tools.
+  - The UE 5.8 MCP server does NOT auto-start (`bAutoStartServer=false` default, in Editor Preferences → Plugins → Model Context Protocol → Server). Manual start: console `ModelContextProtocol.StartServer [port]`. Default port 8000, path /mcp.
+  - Remote: https://github.com/lukemckane/sculpting_senses (main).
 
 ---
 
@@ -472,7 +474,7 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** unknown → LOW (human hasn't reported /usage yet)
+**Session budget:** /usage at 9% used (~91% left) → up to 4 M-sized steps or 2 L
 **IN PROGRESS:** none
 **Last session summary:** _(none yet; first session starts at A1)_
 **Next step:** A1 (needs Unreal MCP connected: open editor, restart Claude Code, approve `unreal-mcp`)
