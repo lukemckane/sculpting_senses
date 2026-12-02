@@ -657,6 +657,9 @@ checklist into a show-run checklist.
   BPT_AgentTools is now unused. Tool search is currently OFF, so every tool is native
   (`mcp__unreal-mcp__<toolset>_<tool>`), loaded via ToolSearch.
 - Other gotchas:
+  - Materials that are only ever assigned at RUNTIME to an (H)ISM (e.g. sculpture pieces) must have
+    `used_with_instanced_static_meshes=True` set and saved. The editor only auto-adds the usage flag when you assign the
+    material in the editor; without it the instances render as nothing in PIE/VR. The builder scripts set it.
   - D: drive doesn't record file ownership → git needed `git config --global --add safe.directory D:/multisensory_vr/Final_Project/Sculpting_Senses`.
   - Unreal MCP server: `.mcp.json` → `unreal-mcp` at http://127.0.0.1:8000/mcp (copied from D:/multisensory_vr/UE_MCP_setup). Editor must be open with the plugin loaded; Claude Code must be restarted to pick up tools.
   - The UE 5.8 MCP server does NOT auto-start (`bAutoStartServer=false` default, in Editor Preferences → Plugins → Model Context Protocol → Server). Manual start: console `ModelContextProtocol.StartServer [port]`. Default port 8000, path /mcp.
@@ -677,7 +680,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none. Monolith rework v1 + Choir rework v1 done (oil-slick bubbles with life cycles, firefly points, wind flow, parting around the participant); next: human headset feel-check of both.
+**IN PROGRESS:** none. Monolith v2 (far moves, earlier trigger), handoff spacing and projection mapping v1 (entity materials, look-direction branching, distance → scale, gaze → opacity) done; next: human headset check.
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -824,7 +827,34 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      glides from its spawn point onto the path). Cloud bob + slow spin kept. Captures: Docs/progress/Choir_bubbles_near.png,
      Choir_top_free.png vs Choir_top_parted.png (participant at the cloud centre → ring, empty middle). Additive = per-vertex
      fog, so it is dim beyond ~2.5 m (by design of the dark fog). [HUMAN] headset feel-check.
+  MONOLITH v2 + HANDOFF SPACING + PROJECTION MAPPING v1 (2026-12-02, human request after the SubPac headset test, PIE-verified):
+     Monolith: GridApproachCm 120 → 190 (it moves before you reach it), MoveSpeedCmPerSec 55 → 65, new GridFarDistCm 280.
+     PlanGridMove now scores 5 FAR candidates via TryCandidate (PlanA = current loc, PlanP = participant, PlanFwd = camera
+     forward XY): behind the participant (P − fwd·r), mirrored through the PlaySpace centre (2C − loc), far side of the
+     participant (P − dir·r), behind-left and behind-right (±45° off behind, 0.7r). Score = travel distance + 0.6·min(dist to P,
+     200) + 80 if behind the participant's view − 500 if within 120 cm of them + random 0–40. Then the same L path around you.
+     (GridOrbitDistCm 150 is now unused.)
+     Director: new ChooseSpawnAngle, called in SpawnNext right after the random TmpAngle: if a Current entity exists, tries 12
+     angles (30° apart) around the participant at EntitySpawnDistanceCm, clamped to the inset, and keeps the one with the
+     largest (distance from the previous entity + distance from the participant). Test: the Choir spawned ~170+ cm from the
+     fading Monolith (score 367).
+     Projection: pieces now use the ENTITY materials. Tools/build_sculpt_materials.py builds Sculpture/M_SculptConcrete
+     (ISM_Box: the Monolith ConcreteEdge Custom code, TRANSLUCENT, opacity = PerInstanceCustomData[0]) and M_SculptBubble
+     (ISM_Orb: the Choir bubble "Look" code, ADDITIVE, no WPO/life cycle, brightness × custom data 0). Both ISMs have
+     NumCustomDataFloats 1. Trunk + stems keep M_SculptureHeight (blue→white gradient).
+     Mapping (BP_SculptureGenerator): new ComputeGaze() at the start of AddPieces reads the player camera: TmpLookYaw = camera
+     forward yaw; for the lead entity (matching EntityType): TmpDistMul = lerp(ScaleNear 1.6, ScaleFar 0.5, (XY dist −
+     DistNearCm 60)/(DistFarCm 300 − 60)) (closer = bigger), TmpOpacity = lerp(GazeOpacityMin 0.15, 1, (dot − 0.5)/0.45)
+     (dot = camera forward · direction to the entity; full opacity at dot ≥ 0.95, i.e. within ~18°). AddBox/AddOrb: yaw =
+     TmpLookYaw ± LookSpreadDeg 22 (pieces branch the way you look, instead of random), offset rand(0.35, 1)·OffsetR, scale ×
+     TmpDistMul, SetCustomDataValue(idx, 0, TmpOpacity). Trail still = participant floor position.
+     Gotcha (see §7): materials that are only assigned at runtime to ISMs need bUsedWithInstancedStaticMeshes, or they render
+     as nothing (fixed on M_SculptConcrete/M_SculptBubble/M_ChoirFirefly/M_MonolithConcrete). Captures (60 s fake-participant
+     run, camera fixed at yaw 0 so all branches point +X and most bubbles sit at the 0.15 gaze floor):
+     Docs/progress/Projection_entity_mats.png + _zoom.png. [HUMAN] headset check: the PIE camera never looks at
+     the entities, so the real gaze/opacity effect is untested.
   9. FUTURE (human): change the VISUALS of the floor projection (look/style of the painting). Discuss before E8.
+     (Partly started: pieces now use the entity materials, see above.)
   8. FUTURE DISCUSSION: how participant behaviour maps onto the construction of the sculpture (currently: floor pos → XY, time →
      height, lead/gaze entity → piece kind, dwell → bigger/more). Revisit with the human before E8.
 - 2026-12-02 HEADSET TEST #1 (human, VR Preview via Link, 15:43): full piece ran, per the log: START → Monolith emerging 4.7 s → leading

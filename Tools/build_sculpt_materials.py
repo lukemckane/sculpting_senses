@@ -1,0 +1,141 @@
+"""Editor-only builder (run via run_python / exec): sculpture versions of the entity materials.
+
+M_SculptConcrete  (ISM_Box)  = M_MonolithConcrete's Custom HLSL, but TRANSLUCENT, Presence 1, Opacity = PerInstanceCustomData[0]
+M_SculptBubble    (ISM_Orb)  = M_ChoirBubble's "Look" Custom HLSL, ADDITIVE, static (no WPO / life cycle),
+                               brightness × PerInstanceCustomData[0]
+The generator writes custom data 0 = "was the participant looking at the lead entity" (0.15–1) per piece.
+The Custom code is copied from the live entity materials so the looks stay in sync (re-run after editing those).
+"""
+import unreal
+
+MEL = unreal.MaterialEditingLibrary
+AT = unreal.AssetToolsHelpers.get_asset_tools()
+PATH = '/Game/Sculpt/Sculpture'
+
+
+def custom_code(mat_path, desc=None):
+    m = unreal.load_asset(mat_path)
+    for i in range(64):
+        e = unreal.find_object(None, f'{m.get_path_name()}:MaterialExpressionCustom_{i}')
+        if e and (desc is None or str(e.get_editor_property('description')) == desc):
+            return e.get_editor_property('code')
+    raise RuntimeError('no custom node in ' + mat_path)
+
+
+def scalar_default(mat_path, name):
+    m = unreal.load_asset(mat_path)
+    for i in range(64):
+        e = unreal.find_object(None, f'{m.get_path_name()}:MaterialExpressionScalarParameter_{i}')
+        if e and str(e.get_editor_property('parameter_name')) == name:
+            return e.get_editor_property('default_value')
+    raise RuntimeError(name)
+
+
+def new_material(name, blend):
+    full = f'{PATH}/{name}'
+    if unreal.EditorAssetLibrary.does_asset_exist(full):
+        unreal.EditorAssetLibrary.delete_asset(full)
+    m = AT.create_asset(name, PATH, unreal.Material, unreal.MaterialFactoryNew())
+    m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property('blend_mode', blend)
+    # Only ever applied at runtime (generator ISMs), so the editor never auto-sets this usage flag; without it
+    # the ISMs fall back to the default material in PIE / VR.
+    m.set_editor_property('used_with_instanced_static_meshes', True)
+    return m, full
+
+
+def add_custom(m, code, inputs, x, y):
+    cu = MEL.create_material_expression(m, unreal.MaterialExpressionCustom, x, y)
+    cu.set_editor_property('code', code)
+    cu.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    ins = []
+    for n, _ in inputs:
+        ci = unreal.CustomInput()
+        ci.set_editor_property('input_name', n)
+        ins.append(ci)
+    cu.set_editor_property('inputs', ins)
+    for n, src in inputs:
+        if not MEL.connect_material_expressions(src, '', cu, n):
+            print('connect fail', n)
+    return cu
+
+
+def common(m):
+    E = lambda c, x, y: MEL.create_material_expression(m, c, x, y)
+    cd = E(unreal.MaterialExpressionPerInstanceCustomData, -1400, 900)
+    cd.set_editor_property('data_index', 0)
+    cd.set_editor_property('const_default_value', 1.0)
+    return E, cd
+
+
+def const(E, v, x, y):
+    c = E(unreal.MaterialExpressionConstant, x, y)
+    c.set_editor_property('r', v)
+    return c
+
+
+def const3(E, rgb, x, y):
+    c = E(unreal.MaterialExpressionConstant3Vector, x, y)
+    c.set_editor_property('constant', unreal.LinearColor(*rgb, 1))
+    return c
+
+
+def build_concrete():
+    src = '/Game/Sculpt/Entities/Materials/M_MonolithConcrete'
+    code = custom_code(src)
+    m, full = new_material('M_SculptConcrete', unreal.BlendMode.BLEND_TRANSLUCENT)
+    E, cd = common(m)
+    lp = E(unreal.MaterialExpressionLocalPosition, -1400, -400)
+    axes = []
+    for i, v in enumerate([(1, 0, 0), (0, 1, 0), (0, 0, 1)]):
+        c = const3(E, v, -1600, -200 + i * 150)
+        t = E(unreal.MaterialExpressionTransform, -1400, -200 + i * 150)
+        t.set_editor_property('transform_source_type', unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
+        t.set_editor_property('transform_type', unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+        MEL.connect_material_expressions(c, '', t, '')
+        ln = E(unreal.MaterialExpressionLength, -1200, -200 + i * 150)
+        MEL.connect_material_expressions(t, '', ln, '')
+        axes.append(ln)
+    a1 = E(unreal.MaterialExpressionAppendVector, -1050, -150)
+    MEL.connect_material_expressions(axes[0], '', a1, 'A')
+    MEL.connect_material_expressions(axes[1], '', a1, 'B')
+    a2 = E(unreal.MaterialExpressionAppendVector, -900, -100)
+    MEL.connect_material_expressions(a1, '', a2, 'A')
+    MEL.connect_material_expressions(axes[2], '', a2, 'B')
+    vals = {n: scalar_default(src, n) for n in ['EdgeFadeCm', 'EdgeSharp', 'GlowIntensity', 'CoreIntensity', 'ConcreteTone', 'LightMin']}
+    inputs = [('LP', lp), ('S', a2), ('Nrm', E(unreal.MaterialExpressionVertexNormalWS, -1200, 300)),
+              ('Rnd', E(unreal.MaterialExpressionPerInstanceRandom, -1200, 400)),
+              ('Col', const3(E, (0.85, 0.92, 1.0), -1200, 500)), ('Pres', const(E, 1.0, -1200, 600)),
+              ('FadeCm', const(E, vals['EdgeFadeCm'], -1200, 680)), ('Sharp', const(E, vals['EdgeSharp'], -1200, 760)),
+              ('GlowI', const(E, vals['GlowIntensity'], -1200, 840)), ('CoreI', const(E, vals['CoreIntensity'], -1200, 920)),
+              ('Tone', const(E, vals['ConcreteTone'], -1200, 1000)), ('LightMin', const(E, vals['LightMin'], -1200, 1080))]
+    cu = add_custom(m, code, inputs, -500, 0)
+    MEL.connect_material_property(cu, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    MEL.connect_material_property(cd, '', unreal.MaterialProperty.MP_OPACITY)
+    MEL.recompile_material(m)
+    unreal.EditorAssetLibrary.save_asset(full)
+    print('built', full)
+
+
+def build_bubble():
+    src = '/Game/Sculpt/Entities/Materials/M_ChoirBubble'
+    code = custom_code(src, 'Look')
+    m, full = new_material('M_SculptBubble', unreal.BlendMode.BLEND_ADDITIVE)
+    E, cd = common(m)
+    inputs = [('LP', E(unreal.MaterialExpressionLocalPosition, -1400, -400)),
+              ('N', E(unreal.MaterialExpressionVertexNormalWS, -1400, -300)),
+              ('V', E(unreal.MaterialExpressionCameraVectorWS, -1400, -200)),
+              ('T', E(unreal.MaterialExpressionTime, -1400, -100)),
+              ('Rnd', E(unreal.MaterialExpressionPerInstanceRandom, -1400, 0)),
+              ('Col', const3(E, (1.0, 0.6, 0.2), -1400, 100)), ('Pres', cd), ('Env', const(E, 1.0, -1400, 200))]
+    for i, n in enumerate(['RimI', 'BaseI', 'HiI', 'Swirl']):
+        inputs.append((n, const(E, scalar_default(src, n), -1400, 300 + i * 80)))
+    cu = add_custom(m, code, inputs, -500, 0)
+    MEL.connect_material_property(cu, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    MEL.recompile_material(m)
+    unreal.EditorAssetLibrary.save_asset(full)
+    print('built', full)
+
+
+build_concrete()
+build_bubble()

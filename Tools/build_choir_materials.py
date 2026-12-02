@@ -73,6 +73,7 @@ def build(name, emissive_code, emissive_extra, defaults):
     m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_ADDITIVE)
     m.set_editor_property('two_sided', False)
+    m.set_editor_property('used_with_instanced_static_meshes', True)  # assigned to ISMs at runtime
 
     def E(cls, x, y):
         return MEL.create_material_expression(m, cls, x, y)
