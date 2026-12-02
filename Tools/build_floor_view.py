@@ -39,6 +39,10 @@ def build_euw(mat):
     name = 'EUW_FloorView'
     full = f'{PATH}/{name}'
     if EAL.does_asset_exist(full):
+        # The alignment logic lives in the widget's graphs (written with the graph DSL), so never rebuild over it.
+        if not getattr(__import__('sys'), 'floor_view_rebuild', False):
+            print('exists (set sys.floor_view_rebuild = True to recreate; the widget graphs would be lost)', full)
+            return
         EAL.delete_asset(full)
     settings = unreal.find_object(None, '/Script/Blutility.Default__EditorUtilityWidgetProjectSettings')
     old = settings.get_editor_property('bUseWidgetTemplateSelector')
@@ -62,9 +66,8 @@ def build_euw(mat):
     slot.set_editor_property('layout_data', unreal.AnchorData(
         offsets=unreal.Margin(0, 0, 0, 0), anchors=unreal.Anchors(minimum=unreal.Vector2D(0, 0), maximum=unreal.Vector2D(1, 1)),
         alignment=unreal.Vector2D(0, 0)))
-    box = unreal.new_object(unreal.ScaleBox, outer=wt, name='Fit')
-    box.set_editor_property('stretch', unreal.Stretch.SCALE_TO_FIT)
-    border.add_child(box)
+    # Image is a direct canvas child (top-left anchored); the widget graph sets its slot position/size every tick
+    # from CalibCenter/CalibSize (see DEV_PLAN "FLOOR VIEW ALIGNMENT").
     img = unreal.new_object(unreal.Image, outer=wt, name='FloorView')
     brush = unreal.SlateBrush()
     brush.set_editor_property('resource_object', mat)
@@ -72,7 +75,11 @@ def build_euw(mat):
     size.import_text(f'(X={SIZE}.0,Y={SIZE}.0)')
     brush.set_editor_property('image_size', size)
     img.set_editor_property('brush', brush)
-    box.add_child(img)
+    img.set_editor_property('visibility', unreal.SlateVisibility.HIT_TEST_INVISIBLE)
+    islot = canvas.add_child(img)
+    islot.set_editor_property('layout_data', unreal.AnchorData(
+        offsets=unreal.Margin(0, 0, 600, 600), anchors=unreal.Anchors(minimum=unreal.Vector2D(0, 0), maximum=unreal.Vector2D(0, 0)),
+        alignment=unreal.Vector2D(0, 0)))
     BEL.compile_blueprint(bp)
     EAL.save_asset(full)
     print('euw', full)

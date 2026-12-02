@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none. EUW_FloorView window built (no alignment in it yet, see FLOOR VIEW WINDOW). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
+**IN PROGRESS:** none. EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -922,8 +922,20 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      material sampling RT_FloorProjection, brush 2048²). Built by Tools/build_floor_view.py. Open: right-click > Run Editor
      Utility Widget, drag the tab to the projector display, maximise. NOT DONE: alignment inside the widget. The C-key
      alignment (CalibCenter/CalibSize, save slot ProjectorCalibration) still only lays out the VR mirror window; the widget
-     shows the whole square RT fitted to the window. Next step if wanted: widget reads the save slot, places the Image in a
-     CanvasPanel slot from it, and handles drag/wheel/arrows itself (OnMouseButtonDown/Move/Wheel, OnKeyDown overrides).
+     shows the whole square RT fitted to the window.
+     UPDATE (same day): FLOOR VIEW ALIGNMENT built into the widget. Tree: CanvasPanel_0 > Background (black Border, fill) +
+     FloorView Image (direct canvas child, HitTestInvisible). Graphs (graph DSL): EventTick → ApplyLayout (lazy LoadCalib;
+     square image, CalibSize = fraction of window height clamped 0.05..min(1, W/H), centre clamped inside; sets the canvas slot
+     position/size from GetCachedGeometry's local size). Overrides: OnMouseButtonDown (drag start + SetKeyboardFocus),
+     OnMouseMove (drag), OnMouseButtonUp (save), OnMouseWheel (×1.03, Shift 1.005, about the cursor), OnKeyDown (arrows
+     Nudge 5 / Shift 1 unit, Backspace reset). Own save slot "FloorViewCalibration" (same BP_ProjectorCalibSave class) so it
+     never fights the VR mirror's "ProjectorCalibration". Controls are always live in this window (no C toggle); press C in
+     the game to show the green outline in the image. is_focusable set on the CDO. Tools/build_floor_view.py now refuses to
+     recreate the widget unless sys.floor_view_rebuild = True (graphs would be lost). Gotchas: add_function_graph with an
+     override name (OnMouseWheel…) creates the override with its real signature; in this widget create_node
+     "CallFunction|ApplyLayout" / readback resolve to BP_FloorProjector's ApplyLayout name (readback shows
+     Class|BPFloorProjector|ApplyLayout) but the BP compiles clean and the layout runs; setters on another object take the
+     value first, target second. Editor-tested: layout + nudge + save; mouse drag/wheel need a human.
      Caveats: editor window chrome (tab strip) stays visible; the RT keeps the last frame between runs; editor only.
   MULTI-ENTITY PIECES + MARBLE SIDE VIEW (2026-12-02, human: "clear cut off from monolith to choir even though I was looking
      back and forth"). Pieces used one entity per sample (recorder LeadEntity, else GazeEntity), so the overlap only ever
