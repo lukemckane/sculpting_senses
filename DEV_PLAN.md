@@ -593,7 +593,7 @@ checklist into a show-run checklist.
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
 - [x] B1  - [x] B2  - [ ] B3 [HUMAN]
 - [x] C1  - [x] C2  - [x] C3
-- [x] D1  - [ ] D1-[HUMAN] projector  - [ ] D2  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
+- [x] D1  - [ ] D1-[HUMAN] projector  - [~] D2 (D2a done, D2b left)  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
 - ---- demo cut line ----
 - [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
 
@@ -601,18 +601,18 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** 79% used (21% left) → 1 S/M step then wrap up. D2 (L) split: D2a now, D2b next session.
-**IN PROGRESS:** D2a. BP_EntityBase: vars/state/presence, waypoints in inset (RandomStream, toward center near edges), Leading = move but wait if participant > PreferredDistance×1.5, OnStateChanged; test cube leads fake participant 60 s.
-**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1 done and pushed. The MCP has no Python/console/
+**Session budget:** session ended at ~80%+ used. Next session: ask for /usage, set the budget from §2.1.
+**IN PROGRESS:** none
+**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2a done and pushed. The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
 by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
 (visible only to scene captures) → BP_FloorProjector → RT_FloorProjection. See Docs/progress/*.png.
-**Next step:** D2: BP_EntityBase (Entities/). Actor with EntityType, State (E_EntityState), Presence, personality params
-(add settings for defaults), waypoints from a RandomStream clamped with PlaySpace.ClampToInset, Leading waits when the
-participant is farther than PreferredDistanceCm×1.5, IsLookedAt (GazeConeDeg) → set the recorder's GazeEntity, OnStateChanged
-dispatcher. Test: a grey cube child leads the fake participant (set FakeParticipant.LeadTarget) for 60 s; log max distance
-from center. Remember: (if (Utilities|IsValid ..)) trap, cache pure randoms in vars, ISM not HISM (§7).
+**Next step:** D2b (rest of BP_EntityBase): SetEntityState(enum) function that sets State + BroadcastState (enum function params:
+add via run_python, since add_function_param doesn't take enums; or keep the var + BroadcastState); Emerging/Fading Presence ramps over
+time (new settings EntityFadeInSec/OutSec); Luring = slow drift near the participant; Jitter; IsLookedAt using GazeConeDeg + camera
+forward → set the recorder's GazeEntity (instance-editable var on BP_TraceRecorder). Test: as D2a (spawn a test entity with run_python,
+set State, fake on, LeadTarget = entity). D2a test: 10 waypoints / 32 s, max 162 cm from center (inset 183.6), follower 1.2–1.7 m behind.
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -649,6 +649,14 @@ from center. Remember: (if (Utilities|IsValid ..)) trap, cache pure randoms in v
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-02 D2a: Entities/BP_EntityBase (Actor + grey cube Body). Vars: EntityType, State, Presence (category Entity,
+  instance-editable); personality MoveSpeedCmPerSec 45, Jitter, PreferredDistanceCm 150, WaitPatienceSec, HoverHeightCm 160,
+  ArriveRadiusCm 20 (per-entity BP defaults, children override). GetParticipantLoc (tagged fake, else camera), PickWaypoint
+  (random in GetInsetBounds via RandomStream seed+2, blended 50% toward center when the participant is >60% out, then
+  ClampToInset, hover Z), MoveStep (Leading: waits if participant > PreferredDistance×1.5, else steps toward target, clamped),
+  OnStateChanged dispatcher + BroadcastState(). FakeParticipant.LeadTarget now instance-editable.
+  **D2b left:** Luring drift + pulse, Emerging/Fading presence ramps (dynamic material + Niagara/audio later), Jitter,
+  IsLookedAt(GazeConeDeg) → recorder GazeEntity, a setter that changes State + broadcasts.
 - 2026-12-02 D1: Projection/BP_FloorProjector (SceneCapture2D BP, placed in L_Experience) + RT_FloorProjection (RGBA8,
   resized to ProjectionRTSize at BeginPlay). BeginPlay: above PlaySpace center + ProjectionOffsetCm at
   ProjectionCaptureHeightCm (new, 1000), pitch -90, yaw ProjectionYawDeg, ortho width max(W,D)×ProjectionScale, show-only =
