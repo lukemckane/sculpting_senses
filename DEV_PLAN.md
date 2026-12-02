@@ -644,8 +644,8 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** round from 36% used D4, D8, E2 (≈4 M). Next session: ask for /usage.
-**IN PROGRESS:** none
+**Session budget:** 61% used (39% left) → up to 2 M, no L. Doing E3 Facet lean (M+).
+**IN PROGRESS:** E3 Facet: anamorphic shard burst (solved shape in the plane facing actor +X; per-shard depth scatter along the axis with perspective compensation, so it aligns from the sweet spot SweetSpotDistCm), tumble × (1 − alignment), glass voice detunes when misaligned, Shard pieces.
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
