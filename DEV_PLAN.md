@@ -593,7 +593,7 @@ checklist into a show-run checklist.
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
 - [x] B1  - [x] B2  - [ ] B3 [HUMAN]
 - [x] C1  - [x] C2  - [x] C3
-- [x] D1  - [ ] D1-[HUMAN] projector  - [~] D2 (D2a done, D2b left)  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
+- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
 - ---- demo cut line ----
 - [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
 
@@ -601,18 +601,19 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** 81% used (19% left) → 1 M (D2b) then wrap up.
-**IN PROGRESS:** D2b: presence ramps (EntityFadeIn/OutSec), Emerging→Luring auto, Fading→Dormant, LureStep, IsLookedAt → recorder GazeEntity, BroadcastState on transitions.
-**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2a done and pushed. The MCP has no Python/console/
+**Session budget:** session ended at ~83%+ used. Next session: ask for /usage, set the budget from §2.1 (likely LOW).
+**IN PROGRESS:** none
+**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2 done and pushed. The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
 by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
 (visible only to scene captures) → BP_FloorProjector → RT_FloorProjection. See Docs/progress/*.png.
-**Next step:** D2b (rest of BP_EntityBase): SetEntityState(enum) function that sets State + BroadcastState (enum function params:
-add via run_python, since add_function_param doesn't take enums; or keep the var + BroadcastState); Emerging/Fading Presence ramps over
-time (new settings EntityFadeInSec/OutSec); Luring = slow drift near the participant; Jitter; IsLookedAt using GazeConeDeg + camera
-forward → set the recorder's GazeEntity (instance-editable var on BP_TraceRecorder). Test: as D2a (spawn a test entity with run_python,
-set State, fake on, LeadTarget = entity). D2a test: 10 waypoints / 32 s, max 162 cm from center (inset 183.6), follower 1.2–1.7 m behind.
+**Next step:** D3 Monolith look (L; split it if the budget is low): Entities/BP_Entity_Monolith child of BP_EntityBase.
+Construction stacks 5–7 boxes (RandomStream sizes, yaw 0/90), M_EdgeGlow (emissive near UV 0/1, color = EntityColors[Monolith]
+× Presence via a dynamic material instance), inner light slit. Hide the base grey Body in the child. Personality: slow, long waits.
+Niagara satellites need run_python NiagaraSystemFactoryNew/emitter APIs (untested), so do them last or defer. Then D5 Director
+(spawn sequence, set State/LeadEntity on the recorder, set the fake participant's LeadTarget). Entity state API so far: set the
+`State` var, then call BroadcastState(); Emerging→Luring and Fading→Dormant happen automatically in UpdatePresence.
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -649,6 +650,13 @@ set State, fake on, LeadTarget = entity). D2a test: 10 waypoints / 32 s, max 162
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-02 D2b: BP_EntityBase finished. UpdatePresence (Emerging ramps Presence 0→1 over EntityFadeInSec → auto State=Luring
+  + BroadcastState; Fading 1→0 over EntityFadeOutSec → Dormant; Body hidden at 0), LureStep (drift at MoveSpeed×LureSpeedFactor
+  0.35 to PreferredDistance from the participant, clamped), IsLookedAt (camera forward · dir ≥ cos GazeConeDeg), UpdateGaze →
+  recorder.GazeEntity = EntityType while looked at, back to None (via NoneEntity var) when not, EnsureRecorder (lazy pawn
+  lookup). Tick dispatch by State. Settings EntityFadeInSec/OutSec 3. PIE: presence 0.46 @1.4 s → Luring @≈3 s, gap 150 cm,
+  gaze set/cleared, Fading → Dormant + hidden. Setting a user enum from DSL: use the internal name literal
+  ("NewEnumerator2" = Luring, 0 = Dormant; E_EntityState pins are NewEnumerator0..5 in display order). Jitter not used yet.
 - 2026-12-02 D2a: Entities/BP_EntityBase (Actor + grey cube Body). Vars: EntityType, State, Presence (category Entity,
   instance-editable); personality MoveSpeedCmPerSec 45, Jitter, PreferredDistanceCm 150, WaitPatienceSec, HoverHeightCm 160,
   ArriveRadiusCm 20 (per-entity BP defaults, children override). GetParticipantLoc (tagged fake, else camera), PickWaypoint
