@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none. Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
+**IN PROGRESS:** none. Multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -917,6 +917,21 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      and branches back). Same materials as the projection (concrete, bubbles); a white "clay" look like the concept render
      would need its own material set (not done). Cost: one more scene capture every frame. Captures:
      Docs/progress/SideView_live.png, SideView_window.png.
+  MULTI-ENTITY PIECES + MARBLE SIDE VIEW (2026-12-02, human: "clear cut off from monolith to choir even though I was looking
+     back and forth"). Pieces used one entity per sample (recorder LeadEntity, else GazeEntity), so the overlap only ever
+     built the Choir. New generator fn AddOtherEntities(bDwell), wired after AddPieces in AddSample (create_node +
+     connect_pins, AddSample's DSL readback is lossy): for every BP_EntityBase with bLookedAt and Presence > 0.3 whose type
+     differs from the sample's entity (TmpMainName string), TmpEntity = that type → AddPieces (same rules, gaze opacity, dwell).
+     PIE: Choir leading, camera turned to the Monolith → boxes 173 → 177.
+     SIDE VIEW now has its own copies: ISM_SideTrunk (Cylinder), ISM_SideKnot (Sphere joints), ISM_SideBox, ISM_SideOrb, all
+     scene-capture-only with M_SculptMarble (unlit opaque procedural marble: world-space value-noise veins + fake key/sky light
+     from the normal; VScale 0.05, Bright 1.2). Built by Tools/build_side_marble.py. SyncSideCopies (end of SideViewTick)
+     mirrors new ISM_Box/ISM_Orb instances 1:1 and ISM_Trunk segments with X/Y scale × SideTrunkMul (CDO 4 → 12 cm with
+     TrunkThicknessCm 3) plus a knot sphere at each joint; clears the copies when the source counts drop (ResetSculpture).
+     Stems (bubble branches) are not copied. SetupSideView shows only the Side ISMs (bSideShowPath, now CDO true, gates trunk +
+     knots). Floor: FloorCaptureFilter now removes every generator ISM whose name contains Side/Trunk/Stem (GetComponentsByClass
+     + GetObjectName; the projector's node DB didn't list the new component getters). Copies don't count toward
+     MaxSculptureInstances. Capture: Docs/progress/SideView_marble.png. [HUMAN] VR run.
   PROJECTOR ALIGNMENT FIX (2026-12-02, human: "the box is not a square"): in VR Preview Viewport|GetViewportSize returns the
      HMD render size (3648x1872, aspect 1.95), not the mirror window (2000x1168, 1.71), so the square texture rect came out
      ~0.88 wide:tall. ApplyLayout / CalibTick / CalibWheel / CalibNudge now use
