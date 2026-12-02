@@ -197,9 +197,9 @@ Single source of truth. Initial values:
 | EntitySequence | [Monolith, Choir] | demo order; full later |
 | MaxSculptureInstances | 6000 | hard cap across all piece types |
 | bUseVolumetricFog | false | volumetric fog needs lights; with emissive-only scenes it only darkens (see §7) |
-| FogDensity | 6.0 | thick haze (headset test #2: 0.04 was invisible) |
-| FogColor | (0.16, 0.18, 0.24) | inscattering = brightness of the haze |
-| FogHeightFalloff | 2.5 | mist pools low and thins overhead |
+| FogDensity | 28 | dark fog: entities fade into black over ~1.5-4.5 m (v3, human: "black void, not realistic fog") |
+| FogColor | (0.008, 0.009, 0.012) | near-black (human-picked 16181D sRGB) so fog = darkness, not haze |
+| FogHeightFalloff | 0.3 | nearly uniform with height |
 | FogDomeRadiusCm | 1500 | black unlit dome (M_FogDome) so the sky has a surface for fog |
 | ProjectionRTSize | 2048 | |
 | ProjectionOffsetCm / ProjectionYawDeg / ProjectionScale | (0,0) / 0 / 1.0 | projector calibration |
@@ -660,7 +660,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none. Fog thickened after headset test #2; next: human audio rerun (headphones, no SubPack).
+**IN PROGRESS:** none. Fog v3 (dark void, entities fade to black) after headset test #2; next: human audio rerun (headphones, no SubPack).
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -755,6 +755,9 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
   FOG (done 2026-12-02, agent): tried 12 variants in PIE (Saved/Agent/fog_*.png). Final values: density 6, colour (0.16,0.18,0.24),
      height falloff 2.5, volumetric OFF (also cheaper on the laptop), new BP_PlaySpace FogDome 15 m + BuildAtmosphere() called on
      BeginPlay. New DA-only settings FogHeightFalloff, FogDomeRadiusCm (CDO stays 0). Docs/progress/Fog_v2.png. Projection unaffected.
+  FOG v3 (human, after seeing v2): too bright/realistic; wants a BLACK void with entities fading into darkness. Colour set to the
+     human's pick (0.008,0.009,0.012), density 28, falloff 0.3 (tested 20/40/60/90 with Monoliths at 1.5/3/4.7 m: 40+ dims even 1.5 m).
+     Entities clamp inside the room inset, so the fade range that matters is ~1-4.5 m. Docs/progress/Fog_v3_dark.png.
   8. FUTURE DISCUSSION: how participant behaviour maps onto the construction of the sculpture (currently: floor pos → XY, time →
      height, lead/gaze entity → piece kind, dwell → bigger/more). Revisit with the human before E8.
 - 2026-12-02 HEADSET TEST #1 (human, VR Preview via Link, 15:43): full piece ran, per the log: START → Monolith emerging 4.7 s → leading
