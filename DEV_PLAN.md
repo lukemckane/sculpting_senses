@@ -638,14 +638,14 @@ checklist into a show-run checklist.
 - [x] C1  - [x] C2  - [x] C3
 - [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [x] D4  - [x] D5  - [x] D6 (Monolith; [HUMAN] SubPack check pending)  - [x] D7 ([HUMAN] feel check pending)  - [~] D8 (agent run passed; [HUMAN] in-headset run pending)
 - ---- demo cut line ----
-- [ ] E1  - [x] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
+- [ ] E1  - [x] E2  - [x] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
 
 ---
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** 61% used (39% left) → up to 2 M, no L. Doing E3 Facet lean (M+).
-**IN PROGRESS:** E3 Facet: anamorphic shard burst (solved shape in the plane facing actor +X; per-shard depth scatter along the axis with perspective compensation, so it aligns from the sweet spot SweetSpotDistCm), tumble × (1 − alignment), glass voice detunes when misaligned, Shard pieces.
+**Session budget:** round from 61% used E3 (≈2 M). Next session: ask for /usage.
+**IN PROGRESS:** none
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -655,8 +655,7 @@ gives full editor Python. MCP tool search is OFF (all tools native, loaded via T
 by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
 (visible only to scene captures) → BP_FloorProjector → RT_FloorProjection. See Docs/progress/*.png.
 **Next step:** (1) HUMAN headset test tomorrow morning (DEMO CHECKLIST; demo sequence is still [Monolith, Choir]). (2) Agent, per
-the human's 2026-12-03 request to keep building entities: E3 Facet (cubist shards that only line up into one shape from one viewpoint;
-moodboard 07_cubist_shards), then E4 Murmuration (fast flock of tiny shards, granular hiss, buzzing scatter), then E5 Weaver (shy plexus
+the human's 2026-12-03 request to keep building entities: E4 Murmuration (fast flock of tiny shards, granular hiss, buzzing scatter), then E5 Weaver (shy plexus
 web + threads; moodboard 01_plexus_web). Same pattern as Choir/Tendril: child of BP_EntityBase, ISM-based look in BuildLook,
 EventOnEntityBeginPlay/Tick hooks, generated voice WAV (Tools/gen_*.py), Haptic* defaults, EntityClasses map, DT_PieceRules row
 (Facet → "Shard" pieces, Murmuration → "Dust", Weaver → "Thread"; add the AddX functions to the generator like AddBranch).
@@ -728,6 +727,21 @@ Do NOT add new entities to EntitySequence until the human says so (E6 full arc).
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-03 E3 Facet: Entities/BP_Entity_Facet (EntityType Facet, Body cleared). 40 shards (ISM "Shards", flattened cubes with
+  M_EdgeGlow additive, FaceFill 0.08, Facet colour) forming a solved BURST in the local YZ plane (angle i·360/N ±10°, radius
+  BurstInner 6 + len/2, length 25–85, width 3–11, thick 0.6). ANAMORPHIC: each shard is pushed along local +X by a fixed random
+  depth (±ScatterDepthCm 90) and scaled/positioned by k = (D − depth)/D (D = SweetSpotDistCm 260), so from the sweet spot (actor + X·D)
+  it reads as one shape and from anywhere else it's a cubist scatter. Alignment = clamp((dot(dir to participant, +X) − cos
+  AlignConeDeg 18)/(1 − cos)) (instance-editable, category Entity). PlaceShards(Align, Time) (UpdateInstanceTransform per shard per
+  tick) adds tumble = TumbleDeg 70 × (1 − Align) × sin(TumbleHz 0.18 …), Intensity = 8 × (1 + AlignedIntensityBoost 2 × Align),
+  voice pitch = 1 − DetuneAmount 0.04 × (1 − Align), i.e. glassy tones that resolve in tune when aligned. Voice Tools/gen_facet.py →
+  SW_FacetGlass (struck-glass partials 1/2.32/4.25/6.63 on E5/B5/F#6). Personality: slow (25), Lure 0.2, PreferredDistance 200,
+  hover 160; sparse ticks haptics (0.9 s / 0.03 s, freq 0.9, amp 0.25). Generator: NEW AddShard (flat thin box on ISM_Box,
+  random rotation, length smin–smax, width 18%) + "Shard" case; DT row Facet (Shard, every 2, ×2, 20–60, radius 40, dwell ×1.6).
+  EntityClasses[Facet]. Tests: Docs/progress/E3_facet_aligned_vs_side.png (aligned = 4-point burst, side = scatter); off-axis
+  alignment 0 → shards tumble, pitch 0.96; demo sanity OK. NOTE the actor doesn't rotate, so the sweet spot is always on world +X of
+  the entity. The Director/D-phase may want to face +X toward the participant at spawn (set actor yaw), so the viewpoint is reachable
+  inside the play space.
 - 2026-12-03 E2 Tendril (human asked to keep building entities before the headset test; feature freeze overridden; demo sequence
   untouched): Entities/BP_Entity_Tendril (EntityType Tendril, Body cleared). ISM Strands (14 helix strands × 18 cylinder segments,
   radius 6–24 cm flaring ×1.6 downward, 1.2–2.4 turns, 150 cm tall from +60, thickness 2.2 cm tapering) + Nodes (2.6 cm orbs every
