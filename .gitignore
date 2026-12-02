@@ -17,3 +17,7 @@ Plugins/*/Binaries/
 Plugins/*/Intermediate/
 # Claude local settings
 .claude/settings.local.json
+
+# Python bytecode
+__pycache__/
+*.pyc
