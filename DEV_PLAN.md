@@ -644,8 +644,8 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** this round (12% at start) used 3 M + 1 S (D3b, D5, D6, D7). Next session: ask for /usage, set the budget from §2.1.
-**IN PROGRESS:** none
+**Session budget:** 36% used (64% left) → up to 4 M / 2 L. Plan: D4 Choir, D8 demo run-through.
+**IN PROGRESS:** D4 Choir: M_FresnelRim, BP_Entity_Choir (SmallOrbs/BigOrbs/Dust ISMs under a bobbing Cloud root), SW_ChoirPad (Tools/gen_choir.py), haptic taps, EntityClasses[Choir].
 **Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2, D3, D5, D6, D7 done and pushed (D4 Choir not yet). The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
