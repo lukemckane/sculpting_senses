@@ -24,6 +24,21 @@ the sculpture.** A top-down view of it is projected onto the physical floor so o
 brutalist mass, Golan Levin-style generative line work. Palette: Monolith cold white, Choir warm
 amber, Tendril teal, Weaver violet-white, Facet ice blue, Murmuration warm white.
 
+**Visual reference (binding for entity looks): `Docs/reference/entities_reference.webp`.** Open it before any
+entity look step. All entities are thin self-lit lines or particles on black, with soft floor reflection, no solid surfaces:
+- **Monolith** (rigid · cubic · brutalist): ~6 HOLLOW WIREFRAME cubes (thin white glowing edges, see-through faces), loosely
+  stacked with clear sideways offsets and a small cube perched off the top; a bright vertical light bar through the core;
+  ~8 small SOLID glowing cubes floating around it.
+- **Choir** (bubbly · orbs · playful): a cloud of small solid warm orbs plus a few large orbs with a dark core and amber Fresnel
+  rim, fine dust specks.
+- **Tendril** (organic · flowing · curious): a bundle of thin teal-white ribbons twisting vertically like a helix/jellyfish,
+  tapered, with small glowing nodes.
+- **Weaver** (web · connective · shy): clusters of points joined by thin straight lines into small webs, plus long straight anchor
+  threads shooting off into the dark.
+- **Facet** (cubist shards · shifting viewpoints): many flat translucent pale-blue quads/triangles with bright edges, tumbling.
+- **Murmuration** (thousands of shards · flocking): a dense swirling cloud of tiny white particles.
+- Tide (breathing rings) and Echo (participant afterimage) are on the sheet but NOT in this project's cast unless the human says so.
+
 ---
 
 ## 1. Hard rules (read every session)
@@ -608,12 +623,13 @@ Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
 by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
 (visible only to scene captures) → BP_FloorProjector → RT_FloorProjection. See Docs/progress/*.png.
-**Next step:** D3b (finish Monolith): (1) presence → material: in BP_Entity_Monolith BeginPlay, CreateDynamicMaterialInstance on
-Blocks (M_EdgeGlow), set Color from Settings.EntityColors[Monolith] (Map Find), plus a looping timer (~0.05 s) setting the scalar
-"Presence" from the Presence var (the child can't easily extend the parent Tick via DSL). (2) Hide the inherited grey Body (it sits
-inside the stack; e.g. a timer that hides it, or give the base a bShowBody var). (3) Inner light slit: a thin emissive plane (unlit
-material, brighter). (4) Optional point light for fog glow. (5) Niagara satellites (NS_MonolithSatellites) via run_python
-NiagaraSystemFactoryNew. Untested, so do it last or defer. Then D5 Director.
+**Next step:** D3b (finish Monolith to match Docs/reference/entities_reference.webp): (1) LIGHT BAR: a thin tall bright emissive
+box through the core (new ISM/StaticMesh "Slit", unlit emissive material, colour EntityColors[Monolith] × ~3× intensity, height ≈ the
+stack's middle 60%). (2) SATELLITES: ~8 small SOLID glowing cubes (8–12 cm) around the stack (ISM "Satellites" built in BuildLook,
+positions on a 30 cm grid within ~1 m radius). Put them under a SceneComponent with a RotatingMovementComponent (slow yaw) so they
+orbit without Niagara. (3) PRESENCE: BeginPlay CreateDynamicMaterialInstance on Blocks/Slit/Satellites, Color from
+Settings.EntityColors[Monolith], plus a looping timer setting "Presence" from the Presence var. (4) Optional dim point light for
+fog glow. Compare a capture side by side with the reference. Then D5 Director.
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -655,6 +671,10 @@ NiagaraSystemFactoryNew. Untested, so do it last or defer. Then D5 Director.
   PreferredDistance 170, WaitPatience 15, LureSpeedFactor 0.25). ISM "Blocks" (cube, M_EdgeGlow) built in BuildLook() (wired
   from the construction script): 5–7 blocks stacked from the floor (W/D 40–85, H 25–55 cm, jitter ±8, yaw 0/90, LookStream seed
   +10). Look params are instance-editable (category Look). Editor capture: Docs/progress/D3a_monolith.png.
+  REVISED after the human's reference sheet: M_EdgeGlow is now UNLIT, MASKED, TWO-SIDED (opacity = edge mask, i.e. hollow
+  wireframe; EdgeWidth 0.025, Intensity 8, FaceFill 0); blocks are cubic (W/D 35–65, H 35–62) with ±20 jitter; the inherited grey
+  Body has its mesh cleared in the Monolith only (via SubobjectDataSubsystem → the child's Body_GEN_VARIABLE). Capture:
+  Docs/progress/D3a_monolith_v2.png.
   Gotcha: vars added with add_member_variable start at 0. Set CDO defaults right after adding (done for all others before).
 - 2026-12-02 D2b: BP_EntityBase finished. UpdatePresence (Emerging ramps Presence 0→1 over EntityFadeInSec → auto State=Luring
   + BroadcastState; Fading 1→0 over EntityFadeOutSec → Dormant; Body hidden at 0), LureStep (drift at MoveSpeed×LureSpeedFactor
