@@ -545,6 +545,15 @@ checklist into a show-run checklist.
   - (C3) Python: a user-enum instance's members come from its type (`E=type(comp.get_editor_property('LeadEntity'))`,
     `E.MONOLITH`). PIE instance edits need the var to be instance-editable. Data tables:
     `DataTableFactory(struct=...)` + `DataTableFunctionLibrary.fill_data_table_from_json_string` (display field names work).
+  - (C3) **Use InstancedStaticMeshComponent (ISM), not HISM, for runtime-grown pieces.** HISM instances added every
+    sample were never drawn (async tree rebuild), so the components are ISM_Trunk/Box/Orb/Stem. (Plan said HISM; changed.)
+  - (C3) `write_graph_dsl` does NOT delete orphaned nodes left from a failed earlier write. After a compile error, list
+    nodes with an unconnected `self` (find_nodes + get_node_infos) and `delete_node` them. If a Blueprint won't compile because
+    of graph refs to new components, stub the functions first, compile, then write the real bodies.
+  - (C3) Python `unreal.Rotator(a, b, c)` is (ROLL, PITCH, YAW)! Use keywords: `unreal.Rotator(roll=0, pitch=-90, yaw=0)`.
+  - (C3) Exported scene-capture PNGs have alpha. Convert with PIL `.convert('RGB')` before viewing, or they look white.
+  - (C3) Waiting during PIE: Bash `run_in_background` with `end=$((SECONDS+N)); until [ $SECONDS -ge $end ]; do sleep 1; done`.
+    Don't block the game thread with time.sleep in run_python.
   - (C3) Sculpture images: `Content/Python/sculpt_capture.py` → `import sculpt_capture; sculpt_capture.capture(name, loc, rot,
     ortho_width)` during PIE. A temporary SceneCapture2D exports a PNG to Saved/Agent/ (it sees VisibleInSceneCaptureOnly).
   - Image capture helper: scratchpad `decode.py <toolresult.txt> <out.png> [maxpx]` (recreate if the scratchpad was wiped:
@@ -577,7 +586,7 @@ checklist into a show-run checklist.
 ## 8. Progress
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
 - [x] B1  - [x] B2  - [ ] B3 [HUMAN]
-- [x] C1  - [x] C2  - [ ] C3
+- [x] C1  - [x] C2  - [x] C3
 - [ ] D1  - [ ] D1-[HUMAN] projector  - [ ] D2  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
 - ---- demo cut line ----
 - [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
@@ -587,16 +596,14 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L (re-checked before B1: 28% used, still >60% left)
-**IN PROGRESS:** C3 (L). Sub-steps committed separately: a) M_SculptureHeight + DT_PieceRules + settings; b) Sculpture/
-BP_SculptureGenerator (HISMs VisibleInSceneCaptureOnly) + AddSample trunk (recorder calls it directly AND fires OnSample);
-c) Box/Orb+Stem pieces from DT, cap, ResetSculpture; d) PIE 60 s test + captures. (Budget round at 39%: C2 S used.)
+**IN PROGRESS:** none. (Budget round at 39%: C2 S + C3 L used → round done.)
 **Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1 done and pushed (budget of 4 M used; usage was 37% at C1 start).
 Headset tests use a TETHERED Link cable (no Air Link for now). Earlier in the session: A1, A3, A4 done. The MCP had no Python/console/Niagara/MetaSound tools, so I added the
 SculptAgentTools Python toolset (Content/Python/init_unreal.py) → full editor Python via run_python. MCP tool search is
 now OFF (all tools native). The human made the 2 enums + 2 structs by hand. Render settings set for VR.
-**Next step:** C2: BP_FakeParticipant (Dev/). Actor with Tag "FakeParticipant", random walk in GetInsetBounds,
-pauses 1–4 s (new settings), RandomStream from RandomSeed, soft pull toward the lead entity (none yet). Test with
-bUseFakeParticipant=true: the recorder picks it up via the tag, and the floor positions move. B3 [HUMAN] headset test still waiting (tethered).
+**Next step:** D1: BP_FloorProjector. Ortho SceneCaptureComponent2D above the PlaySpace center, ShowOnly = the
+generator's 4 ISMs, RT_FloorProjection (ProjectionRTSize), calibration settings; Spectator Screen → Texture. BP_DevCapture +
+sculpt_capture.py already prove that scene captures see the sculpture. B3 [HUMAN] headset test still waiting (tethered).
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -628,6 +635,15 @@ bUseFakeParticipant=true: the recorder picks it up via the tag, and the floor po
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-02 C3: Sculpture/BP_SculptureGenerator (placed at origin in L_Experience). ISM_Trunk/Box/Orb/Stem (ISM, not HISM),
+  all VisibleInSceneCaptureOnly (setting bSculptureVisibleInViewport flips it), no collision/shadows, M_SculptureHeight
+  (unlit; MPC SculptureBaseZ/HeightCm ramp dark blue → periwinkle → warm white; params BaseColor/MidColor/CrownColor/
+  EmissiveStrength). AddSample: Z = clamp(t/Duration)×SculptureHeightCm, XY = FloorToSculpture; trunk segment when ≥
+  TrunkMinSegmentCm, thickness × (1−0.6t); pieces from DT_PieceRules row = EnumToString(Lead, else Gaze): Monolith → Box
+  (grid yaw 0/90, every 2 samples), Choir → 2 Orbs on Stems per sample; dwell × DwellMultiplier; MaxSculptureInstances cap;
+  ResetSculpture(). The recorder calls Generator.AddSample directly (and still fires OnSample). New settings: TrunkThicknessCm 3,
+  TrunkMinSegmentCm 4, StemThicknessCm 0.6, bSculptureVisibleInViewport. bLogSamples now defaults to false.
+  PIE test (duration 60, fake participant, lead Monolith then Choir): Docs/progress/C3_sculpture_top.png + _34.png.
 - 2026-12-02 C2: Dev/BP_FakeParticipant (tag FakeParticipant). The recorder SPAWNS it at PlaySpace center when
   bUseFakeParticipant and none exists, so nothing needs placing. Tick: pause chance/sec → pause 1–4 s; else Walk → optional
   PullToLead (LeadTarget actor var, for D2/D5) → Step: heading noise × sqrt(dt), ClampToInset, turn toward center ±45°
