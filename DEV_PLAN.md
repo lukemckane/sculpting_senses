@@ -636,7 +636,7 @@ checklist into a show-run checklist.
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
 - [x] B1  - [x] B2  - [ ] B3 [HUMAN]
 - [x] C1  - [x] C2  - [x] C3
-- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [ ] D4  - [x] D5  - [x] D6 (Monolith; [HUMAN] SubPack check pending)  - [x] D7 ([HUMAN] feel check pending)  - [ ] D8 [HUMAN]
+- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [x] D4  - [x] D5  - [x] D6 (Monolith; [HUMAN] SubPack check pending)  - [x] D7 ([HUMAN] feel check pending)  - [ ] D8 [HUMAN]
 - ---- demo cut line ----
 - [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
 
@@ -645,18 +645,14 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** 36% used (64% left) → up to 4 M / 2 L. Plan: D4 Choir, D8 demo run-through.
-**IN PROGRESS:** D4 Choir: M_FresnelRim, BP_Entity_Choir (SmallOrbs/BigOrbs/Dust ISMs under a bobbing Cloud root), SW_ChoirPad (Tools/gen_choir.py), haptic taps, EntityClasses[Choir].
-**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2, D3, D5, D6, D7 done and pushed (D4 Choir not yet). The MCP has no Python/console/
+**IN PROGRESS:** none
+**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1–C3, D1–D7 done and pushed. The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
 by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
 (visible only to scene captures) → BP_FloorProjector → RT_FloorProjection. See Docs/progress/*.png.
-**Next step:** D4 Choir (cut-able, but the human wants it): Entities/BP_Entity_Choir (child of BP_EntityBase), with NO Niagara needed:
-ISM cloud of small solid warm orbs (M_GlowSolid, EntityColors[Choir]) + a few large orbs with an edge-only Fresnel rim (new
-M_FresnelRim: unlit additive, emissive = Color × Fresnel^k × Presence) + tiny dust specks; bobbing via OnEntityTick (sin of time
-on the component Z) and a slow drift; personality: playful, quick small moves, orbit near the participant (PreferredDistance ~110).
-Map EntityClasses[Choir], add DT_PieceRules already has Choir. Voice: synth a soft detuned vocal-ish pad + random plinks as a WAV
-(Tools/gen_*.py like gen_drone.py) → SW_ChoirPad on its Voice. Choir haptics: set its Haptic* vars to short random-feeling taps (e.g. period 0.37, on 0.04, freq 0.8, amp 0.35). Then D8.
+**Next step:** D8 demo run-through: demo values (ExperienceDurationSec 180–240, LeadDurationSec 45), a full fake run (Monolith →
+Choir), no errors in the log, final projection PNG → Saved/Demo/ (+ copy to Docs/progress), write the Demo Checklist into §9.
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -696,6 +692,16 @@ Map EntityClasses[Choir], add DT_PieceRules already has Choir. Voice: synth a so
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-03 D4: Entities/BP_Entity_Choir (child of EntityBase, EntityType Choir, Body mesh cleared). "Cloud" SceneComponent root
+  with ISMs SmallOrbs (55, 3–8 cm, M_GlowSolid Intensity 4), BigOrbs (6, 18–34 cm, NEW M_FresnelRim: unlit ADDITIVE, Colour ×
+  Fresnel^RimExponent 3 × Intensity 6 × Presence, i.e. dark core and amber rim), Dust (120 × 1.2 cm, Intensity 2), placed by BuildLook
+  (construction) as random unit vectors × radius (Cloud 65 / Dust 110, vertical squash 0.75), LookStream seed +20.
+  EventOnEntityTick: presence to all three, bob Z = BobAmpCm 9 × sin(BobHz 0.35), slow yaw SpinDegPerSec 8. Personality: speed 70,
+  PreferredDistance 110, LureSpeedFactor 0.6, hover 150; haptic taps: period 0.37, on 0.04, freq 0.8, amp 0.35. Voice: Tools/
+  gen_choir.py → SW_ChoirPad (16 s loop: detuned A3/C4/E4/B4 chord on a 1/16 Hz grid, "ah" formant shaping, slow breath, 9 bell
+  plinks with wrap-around placement). EntityClasses[Choir] set, so the Director now runs Monolith → Choir. PIE capture
+  Docs/progress/D4_choir_game.png; bob/spin/voice verified. NOTE: the Director's StartExperience destroys all entities, so for
+  isolated entity tests set bAutoStart=false first.
 - 2026-12-03 D7: haptics, procedural instead of HFX curve assets. BP_EntityBase.UpdateHaptics(Dt) (in Tick): a clock mod
   HapticPeriodSec; "on" while clock < HapticOnSec AND State is Emerging/Luring; sends SetHapticsByValue (Game|Feedback|
   SetHapticsbyValue, both hands) ONLY on on/off transitions (so entities don't fight), amplitude = HapticAmplitude × Proximity ×
