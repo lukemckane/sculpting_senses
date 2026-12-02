@@ -535,8 +535,10 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L
-**IN PROGRESS:** none
+**Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L (re-checked before B1: 28% used, still >60% left)
+**IN PROGRESS:** B1. Plan: L_Experience (new level) + unbound PPV; M_Floor/M_DebugBounds; BP_PlaySpace (floor,
+outer floor, 4 edge meshes, ExponentialHeightFog component, all sized from DA in the construction script) + GetBounds/
+GetInsetBounds/ClampToInset/FloorToSculpture; new setting FogColor. Acceptance: width 600 → capture.
 **Last session summary:** A1, A3, A4 done. The MCP had no Python/console/Niagara/MetaSound tools, so I added the
 SculptAgentTools Python toolset (Content/Python/init_unreal.py) → full editor Python via run_python. MCP tool search is
 now OFF (all tools native). The human made the 2 enums + 2 structs by hand. Render settings set for VR.
