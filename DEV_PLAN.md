@@ -518,7 +518,10 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L
-**IN PROGRESS:** A4, enums + structs + BP_ExperienceSettings/DA + MPC in /Game/Sculpt/Core via run_python
+**IN PROGRESS:** A4. Done: BP_ExperienceSettings (PrimaryDataAsset, 23 vars, category Settings, defaults
+from §3.3), DA_ExperienceSettings, MPC_Experience (4 scalars), all saved. Left: enums + structs (human, see
+below), then add EntitySequence (array of E_EntityType) + EntityColors (map E_EntityType→LinearColor) vars to
+BP_ExperienceSettings, a test print, commit.
 **Last session summary:** Setup session: git + LFS + GitHub remote done (A2). Found MCP server wasn't auto-starting; human enabled Auto Start Server and relaunched. Server confirmed answering at 127.0.0.1:8000/mcp. Session restarted so Claude Code loads the `unreal-mcp` tools.
 **Next step:** A1: confirm `unreal-mcp` tools are loaded (list_toolsets), test one call per toolset, fill §7.
 **Gotchas / things that didn't work:**
@@ -528,7 +531,15 @@ checklist into a show-run checklist.
   "MCP Editor Tool Library" Blueprint by hand (Content Browser right-click), which I then fill with
   RunConsole / RunPython functions. Done, but tools only register if tool search is off (see §7).
 **`[HUMAN]` actions waiting:**
--
+- A4: create in /Game/Sculpt/Core (Content Browser → Add → Blueprint → Enumeration / Structure). Neither the MCP
+  nor editor Python can add enum entries or struct fields. Names must match exactly:
+  - `E_EntityType`: None, Monolith, Choir, Tendril, Weaver, Facet, Murmuration
+  - `E_EntityState`: Dormant, Emerging, Luring, Leading, HandingOff, Fading
+  - `S_TraceSample`: TimeSec (Float), FloorPos (Vector 2D), HeadHeightCm (Float), Velocity (Vector),
+    bDwelling (Boolean), DwellSec (Float), LeadEntity (E_EntityType), GazeEntity (E_EntityType)
+  - `S_PieceRule`: Entity (E_EntityType), PieceKind (Name), SpawnEveryNSamples (Integer), CountPerSpawn
+    (Integer), ScaleMin (Float), ScaleMax (Float), OffsetRadiusCm (Float), DwellMultiplier (Float),
+    bConnectToTrunk (Boolean). PieceKind is a Name (Box/Orb/Stem/Branch/Thread/Shard/Dust) so we skip a third enum.
 **Log** (one line per completed step, newest last):
 - 2026-12-01 A2: git repo (main) + LFS for uasset/umap/media, UE .gitignore, .mcp.json for unreal-mcp. A1 blocked on MCP connection.
 - 2026-12-01 A1: toolsets mapped (§7). PIE, save, logs and viewport capture verified. Gap: no Niagara/MetaSound/console/Python tools.
