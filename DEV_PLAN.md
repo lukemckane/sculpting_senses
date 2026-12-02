@@ -482,7 +482,17 @@ checklist into a show-run checklist.
   there are no editing tools. They need a hand-made custom tool, the human building them, or a runtime alternative.
 - Spectator screen node names in 5.8:
 - Spatialization method used:
-- Project rendering settings chosen:
+- Project rendering settings chosen (A3, Config/DefaultEngine.ini): OpenXR (+EyeTracker, HandTracking)
+  plugins enabled; r.ForwardShading=True; vr.InstancedStereo=True; r.AntiAliasingMethod=3 (MSAA; switch
+  to 4/TSR only if emissive edges shimmer badly in the headset); r.MobileHDR irrelevant (PC). Turned OFF:
+  r.DynamicGlobalIlluminationMethod=0 (was Lumen), r.ReflectionMethod=0 (was Lumen),
+  r.Shadow.Virtual.Enable=0, r.RayTracing=False. Left as is: Substrate=True, auto-exposure default off,
+  mesh distance fields on. Takes effect after an editor restart (shader recompile).
+  Human note: turn off "Realtime" in the level viewports (viewport ☰ menu → Realtime, or Ctrl+R) while running VR Preview.
+- Blueprint tool libraries are NOT registered while the MCP's "Enable Tool Search" is on (log shows only
+  "registered 3 meta-tools"; call_tool → "Toolset 'BPT_AgentTools' not found"). Trying: turn tool search off
+  (Editor Preferences → Plugins → Model Context Protocol), restart. If that fails too, fallback = a dev actor
+  that runs ExecutePythonCommand on BeginPlay in PIE and writes output to Saved/.
 - Other gotchas:
   - D: drive doesn't record file ownership → git needed `git config --global --add safe.directory D:/multisensory_vr/Final_Project/Sculpting_Senses`.
   - Unreal MCP server: `.mcp.json` → `unreal-mcp` at http://127.0.0.1:8000/mcp (copied from D:/multisensory_vr/UE_MCP_setup). Editor must be open with the plugin loaded; Claude Code must be restarted to pick up tools.
@@ -492,7 +502,7 @@ checklist into a show-run checklist.
 ---
 
 ## 8. Progress
-- [x] A1  - [x] A2  - [ ] A3  - [ ] A4
+- [x] A1  - [x] A2  - [x] A3  - [ ] A4
 - [ ] B1  - [ ] B2  - [ ] B3 [HUMAN]
 - [ ] C1  - [ ] C2  - [ ] C3
 - [ ] D1  - [ ] D1-[HUMAN] projector  - [ ] D2  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
@@ -512,12 +522,14 @@ checklist into a show-run checklist.
 **Questions for human:**
 - The MCP has no Niagara / MetaSound / console / editor-Python tools (§7). The plan is to have the human make one custom
   "MCP Editor Tool Library" Blueprint by hand (Content Browser right-click), which I then fill with
-  RunConsole / RunPython functions. Waiting on whether that menu entry exists.
+  RunConsole / RunPython functions. Done, but tools only register if tool search is off (see §7).
 **`[HUMAN]` actions waiting:**
 -
 **Log** (one line per completed step, newest last):
 - 2026-12-01 A2: git repo (main) + LFS for uasset/umap/media, UE .gitignore, .mcp.json for unreal-mcp. A1 blocked on MCP connection.
 - 2026-12-01 A1: toolsets mapped (§7). PIE, save, logs and viewport capture verified. Gap: no Niagara/MetaSound/console/Python tools.
+- 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
+- 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 
 **Template for the wrap-up rewrite:**
 ```
