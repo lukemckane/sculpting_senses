@@ -680,7 +680,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none. Projector alignment (no stretching + mouse move/scale, C key) done; needs a VR Preview check with a real mouse on the projector window. Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
+**IN PROGRESS:** none. Projection look v2 (no path/branches, darker concrete pieces) done; projector alignment confirmed working by the human. Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -874,6 +874,14 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      graph DSL. Bool vars lose their "b" in DSL node ids (Variables|Default|GetCalibrating).
      PIE-tested via Python: nudge 5 px = 5/1219, edge clamps exact, max size 1.0, reset, save → restart → load. Not testable
      here: real mouse drag/wheel and the VR mirror itself. [HUMAN] VR Preview check on the projector.
+  PROJECTION LOOK v2 (2026-12-02, human request after the projector test, PIE-verified): path (ISM_Trunk) and the bubble
+     branches (ISM_Stem) are hidden (template Visible = false; instances are still added, only not drawn). M_SculptConcrete
+     now has its OWN values (build_sculpt_materials.py CONCRETE dict): Tone 0.42, LightMin 0.75, FadeCm 0.9, Sharp 2.5,
+     GlowI 0.9, CoreI 1.2, plus NScale 3 injected into the copied ConcreteEdge code (noise features 3× smaller for the small
+     pieces). Cause of the white squares: the Monolith's 14 cm edge fade is wider than the 5–20 cm pieces, so the glow covered
+     the whole cube, plus Tone 2.4 clipped in the capture. M_MonolithConcrete untouched. The builder now rebuilds materials
+     IN PLACE (delete_all_material_expressions) because deleting would break the generator's references; set
+     sys.sculpt_build_only = 'concrete' / 'bubble' to rebuild one. Capture: Docs/progress/Projection_concrete_v2.png (+ _zoom).
   9. FUTURE (human): change the VISUALS of the floor projection (look/style of the painting). Discuss before E8.
      (Partly started: pieces now use the entity materials, see above.)
   8. FUTURE DISCUSSION: how participant behaviour maps onto the construction of the sculpture (currently: floor pos → XY, time →

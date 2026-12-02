@@ -1,6 +1,7 @@
 """Editor-only builder (run via run_python / exec): sculpture versions of the entity materials.
 
-M_SculptConcrete  (ISM_Box)  = M_MonolithConcrete's Custom HLSL, but TRANSLUCENT, Presence 1, Opacity = PerInstanceCustomData[0]
+M_SculptConcrete  (ISM_Box)  = M_MonolithConcrete's Custom HLSL (+ NScale noise scaling), but TRANSLUCENT, Presence 1,
+                               Opacity = PerInstanceCustomData[0], own darker values (CONCRETE dict below)
 M_SculptBubble    (ISM_Orb)  = M_ChoirBubble's "Look" Custom HLSL, ADDITIVE, static (no WPO / life cycle),
                                brightness × PerInstanceCustomData[0]
 The generator writes custom data 0 = "was the participant looking at the lead entity" (0.15–1) per piece.
@@ -34,8 +35,11 @@ def scalar_default(mat_path, name):
 def new_material(name, blend):
     full = f'{PATH}/{name}'
     if unreal.EditorAssetLibrary.does_asset_exist(full):
-        unreal.EditorAssetLibrary.delete_asset(full)
-    m = AT.create_asset(name, PATH, unreal.Material, unreal.MaterialFactoryNew())
+        # rebuild in place: deleting would break the generator ISMs' material references
+        m = unreal.load_asset(full)
+        MEL.delete_all_material_expressions(m)
+    else:
+        m = AT.create_asset(name, PATH, unreal.Material, unreal.MaterialFactoryNew())
     m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property('blend_mode', blend)
     # Only ever applied at runtime (generator ISMs), so the editor never auto-sets this usage flag; without it
@@ -80,9 +84,19 @@ def const3(E, rgb, x, y):
     return c
 
 
+# Sculpture pieces are 5-20 cm cubes seen top-down by the capture (no dark-scene exposure), so the Monolith's values
+# (Tone 2.4, 14 cm edge fade) turn them into flat white squares. Own values here; M_MonolithConcrete is never touched.
+# NScale shrinks the noise features (mottling/grain/pores/streaks) to suit the small pieces.
+CONCRETE = {'Tone': 0.42, 'LightMin': 0.75, 'FadeCm': 0.9, 'Sharp': 2.5, 'GlowI': 0.9, 'CoreI': 1.2, 'NScale': 3.0}
+
+
 def build_concrete():
     src = '/Game/Sculpt/Entities/Materials/M_MonolithConcrete'
     code = custom_code(src)
+    old = 'float3 p = LP * S + Rnd * 731.0;'
+    if old not in code:
+        raise RuntimeError('ConcreteEdge code changed: update the NScale injection')
+    code = code.replace(old, 'float3 p = LP * S * NScale + Rnd * 731.0;')
     m, full = new_material('M_SculptConcrete', unreal.BlendMode.BLEND_TRANSLUCENT)
     E, cd = common(m)
     lp = E(unreal.MaterialExpressionLocalPosition, -1400, -400)
@@ -102,13 +116,14 @@ def build_concrete():
     a2 = E(unreal.MaterialExpressionAppendVector, -900, -100)
     MEL.connect_material_expressions(a1, '', a2, 'A')
     MEL.connect_material_expressions(axes[2], '', a2, 'B')
-    vals = {n: scalar_default(src, n) for n in ['EdgeFadeCm', 'EdgeSharp', 'GlowIntensity', 'CoreIntensity', 'ConcreteTone', 'LightMin']}
+    v = CONCRETE
     inputs = [('LP', lp), ('S', a2), ('Nrm', E(unreal.MaterialExpressionVertexNormalWS, -1200, 300)),
               ('Rnd', E(unreal.MaterialExpressionPerInstanceRandom, -1200, 400)),
               ('Col', const3(E, (0.85, 0.92, 1.0), -1200, 500)), ('Pres', const(E, 1.0, -1200, 600)),
-              ('FadeCm', const(E, vals['EdgeFadeCm'], -1200, 680)), ('Sharp', const(E, vals['EdgeSharp'], -1200, 760)),
-              ('GlowI', const(E, vals['GlowIntensity'], -1200, 840)), ('CoreI', const(E, vals['CoreIntensity'], -1200, 920)),
-              ('Tone', const(E, vals['ConcreteTone'], -1200, 1000)), ('LightMin', const(E, vals['LightMin'], -1200, 1080))]
+              ('FadeCm', const(E, v['FadeCm'], -1200, 680)), ('Sharp', const(E, v['Sharp'], -1200, 760)),
+              ('GlowI', const(E, v['GlowI'], -1200, 840)), ('CoreI', const(E, v['CoreI'], -1200, 920)),
+              ('Tone', const(E, v['Tone'], -1200, 1000)), ('LightMin', const(E, v['LightMin'], -1200, 1080)),
+              ('NScale', const(E, v['NScale'], -1200, 1160))]
     cu = add_custom(m, code, inputs, -500, 0)
     MEL.connect_material_property(cu, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     MEL.connect_material_property(cd, '', unreal.MaterialProperty.MP_OPACITY)
@@ -137,5 +152,9 @@ def build_bubble():
     print('built', full)
 
 
-build_concrete()
-build_bubble()
+import sys
+_only = getattr(sys, 'sculpt_build_only', None)  # set sys.sculpt_build_only = 'concrete' to rebuild just one
+if _only in (None, 'concrete'):
+    build_concrete()
+if _only in (None, 'bubble'):
+    build_bubble()
