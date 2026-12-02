@@ -677,7 +677,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none. Fog v3 (dark void, entities fade to black) after headset test #2; next: human audio rerun (headphones, no SubPack).
+**IN PROGRESS:** none. Monolith look/behaviour rework v1 done (concrete + soft edge glow, grid wait-and-reposition, pixel-step satellites); next: human headset feel-check, then the Choir.
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -787,6 +787,24 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      Root cause: UpdateVoice used a raw property set for VolumeMultiplier (see §7 AUDIO ROOT CAUSE). Also Quest 2 Headphones
      volume in the Meta Quest Link app was at 0 (human to raise). Facet pitch nodes fixed the same way. Projection was black
      because of the new dense fog: projector capture now has fog show flags off.
+  MONOLITH REWORK v1 (2026-12-02, human request, PIE-verified): Blocks now use new Entities/Materials/M_MonolithConcrete
+     (UNLIT, MASKED by Presence, one Custom HLSL node "ConcreteEdge"): procedural cast concrete (value-noise mottling, grain,
+     pores, vertical streaks, fake top light) + edge glow measured in real cm (instance-local pos × per-axis instance scale from
+     Transform(Local→World) lengths; 2nd-smallest face distance = distance to nearest edge) with a smooth pow falloff.
+     Params: ConcreteTone 2.4 (exposure is low, 0.2 was black), LightMin 0.3, EdgeFadeCm 14, EdgeSharp 3, GlowIntensity 4,
+     CoreIntensity 10; Color/Presence still pushed per tick. M_EdgeGlow untouched (Facet still uses it).
+     Movement: Monolith overrides MoveStep + LureStep (as EVENTS: base functions without returns are "event-shaped") → GridStep(Dt).
+     Grid 60 cm around the PlaySpace centre (SnapTmp: clamp to inset then round). Waits until the participant is within
+     GridApproachCm 120 (after GridMinWaitSec 2.5), then PlanGridMove: 3 candidates around the participant at GridOrbitDistCm 150
+     (+90°, −90°, opposite; random side; snapped; scored by distance from participant, must differ from current cell), L-shaped
+     path via the corner FARTHEST from the participant (goes around you), one axis at a time, accel GridAccel 35 to
+     MoveSpeedCmPerSec 55, decel into each corner, GridCornerPauseSec 0.6. First tick snaps to the grid.
+     Satellites: SpinDegPerSec 0 (RotatingMovement idle). SatStep(Dt) from EventOnEntityTick (SatInit fills Sat* arrays from the
+     ISM): each cube chases an orbit point (SatOrbitDegPerSec 28 × per-cube ±0.6–1.4, z wave SatZAmpCm 30) by single 15 cm grid
+     steps along the axis with the largest gap, SatStepSpeed 120 cm/s, random pause 0–SatPauseMax 0.3 s; UpdateInstanceTransform.
+     Captures: Docs/progress/Monolith_concrete_near.png, Monolith_concrete_player.png. Director run: Leading Monolith moved
+     (−180,120) → (0,180) around the participant on approach. [HUMAN] headset feel-check before the Choir.
+     Note: the editor log file stopped updating mid-session (12:00 local); state was verified via Python instead.
   9. FUTURE (human): change the VISUALS of the floor projection (look/style of the painting). Discuss before E8.
   8. FUTURE DISCUSSION: how participant behaviour maps onto the construction of the sculpture (currently: floor pos → XY, time →
      height, lead/gaze entity → piece kind, dwell → bigger/more). Revisit with the human before E8.
