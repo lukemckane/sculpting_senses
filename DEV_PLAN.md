@@ -601,8 +601,8 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** session ended at ~83%+ used. Next session: ask for /usage, set the budget from §2.1 (likely LOW).
-**IN PROGRESS:** none
+**Session budget:** 88% used (12% left) → 1 small step (D3a) then wrap up.
+**IN PROGRESS:** D3a: M_EdgeGlow + Entities/BP_Entity_Monolith (child of EntityBase, ISM stacked blocks built in BuildLook, edge glow color/presence).
 **Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2 done and pushed. The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
