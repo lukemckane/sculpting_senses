@@ -644,8 +644,8 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** session ended ~85%+ used. Next session: ask for /usage.
-**IN PROGRESS:** none
+**Session budget:** 85% used → lean E4 Murmuration (1 S/M) then wrap up.
+**IN PROGRESS:** E4 Murmuration (lean): M_FlockShard (WPO Lissajous attractor with per-instance lag), BP_Entity_Murmuration (900-shard ISM), SW_MurmurHiss, buzz haptics, Murmuration DT row (tiny Orbs as dust).
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
