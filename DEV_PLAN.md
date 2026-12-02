@@ -910,7 +910,9 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      WidgetTree.RootWidget is protected from Python; the EUW factory only adds a root (CanvasPanel) when
      EditorUtilityWidgetProjectSettings.bUseWidgetTemplateSelector is false, so the builder flips it for that one call
      (find_object '/Script/Blutility.Default__EditorUtilityWidgetProjectSettings') and adds children with PanelWidget.add_child.
-     Same materials as the projection (concrete, bubbles, blue-to-white path); a white "clay" look like the concept render
+     UPDATE (same day, human): side view now matches the floor (cubes + bubbles only). New generator bool bSideShowPath
+     (CDO false): SetupSideView adds ISM_Trunk/ISM_Stem to the side capture only when it is true (flip it to bring the path
+     and branches back). Same materials as the projection (concrete, bubbles); a white "clay" look like the concept render
      would need its own material set (not done). Cost: one more scene capture every frame. Captures:
      Docs/progress/SideView_live.png, SideView_window.png.
   9. FUTURE (human): change the VISUALS of the floor projection (look/style of the painting). Discuss before E8.
