@@ -644,8 +644,8 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** round from 61% used E3 (≈2 M). Next session: ask for /usage.
-**IN PROGRESS:** none
+**Session budget:** 79% used (21% left) → 1 M (lean E5 Weaver) then wrap up.
+**IN PROGRESS:** E5 Weaver (lean): plexus clusters (points + nearest-neighbour lines, ISM) + anchor threads, slow spin, shy via recorder dwell (near when still, far when moving), SW_WeaverPlucks, Thread pieces.
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
