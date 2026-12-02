@@ -530,6 +530,23 @@ checklist into a show-run checklist.
     the recorder's Samples array (struct.export_text(), regex FloorPos_...=(X=..,Y=..)).
   - (C2) StartPIE warmupSeconds ≥ ~30 makes the tool time out (PIE still starts). Use ≤ 20.
   - `Utilities|Struct|MakeLinearColor` (not Math|Color).
+  - (C3) **`(if (Utilities|IsValid x) ...)` silently picks the exec IsValid MACRO and DROPS everything after it.** Always
+    use the continuation form `(Utilities|IsValid x (:"Is Valid" ...) (:"Is Not Valid"))` as the LAST statement of a function.
+  - (C3) `switch name` can't name cases (pins are Case_0..). Use `(if (Utilities|String|EqualExactly(String) s "Box") ...)`
+    chains. `elif` failed to parse in that spot, so use consecutive `if`s. Int ops: `Math|Integer|%(Integer)`,
+    `Math|Integer|Max(Integer)`; `Math|Float|Round`.
+  - (C3) Multi-exec with output: `(bind row (Utilities|GetDataTableRow :DataTable dt :RowName n) (:then ...) (:RowNotFound))`.
+    Continuations are siblings inside `bind`, NOT inside the node call.
+  - (C3) `Utilities|String|EnumtoString` returns the user enum's DISPLAY name ("Monolith", "None"), so it can be the
+    DataTable row name via `Utilities|String|StringToName`.
+  - (C3) MPC write: `Rendering|Material|SetScalarParameterValue :Collection "<path>" :ParameterName "X" :ParameterValue v`.
+    HISM: `Components|InstancedStaticMesh|AddInstance :self comp :InstanceTransform t :bWorldSpace true`; component getters drop
+    underscores (`Variables|Default|GetHISMTrunk`); `Rendering|SetVisibleinSceneCaptureOnly`.
+  - (C3) Python: a user-enum instance's members come from its type (`E=type(comp.get_editor_property('LeadEntity'))`,
+    `E.MONOLITH`). PIE instance edits need the var to be instance-editable. Data tables:
+    `DataTableFactory(struct=...)` + `DataTableFunctionLibrary.fill_data_table_from_json_string` (display field names work).
+  - (C3) Sculpture images: `Content/Python/sculpt_capture.py` → `import sculpt_capture; sculpt_capture.capture(name, loc, rot,
+    ortho_width)` during PIE. A temporary SceneCapture2D exports a PNG to Saved/Agent/ (it sees VisibleInSceneCaptureOnly).
   - Image capture helper: scratchpad `decode.py <toolresult.txt> <out.png> [maxpx]` (recreate if the scratchpad was wiped:
     json → returnValue.image.data → b64 → PIL thumbnail).
 - Spectator screen node names in 5.8:
