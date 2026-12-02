@@ -563,6 +563,16 @@ checklist into a show-run checklist.
     including VR Preview, unless LevelEditorMiscSettings.bAllowBackgroundAudio. The headset/Link app can take focus, giving total
     silence while AudioComponents report playing. Fixed in Config/DefaultEditorPerProjectUserSettings.ini (bAllowBackgroundAudio=True)
     + DefaultEngine.ini [Audio] UnfocusedVolumeMultiplier=1.0 (packaged builds). Python property name: 'bAllowBackgroundAudio'.
+  - (AUDIO, ROOT CAUSE) The DSL id `Audio|Components|Audio|SetVolumeMultiplier` is AMBIGUOUS and created a K2Node_VariableSet
+    (raw property write) instead of UAudioComponent::SetVolumeMultiplier. A property write does NOT reach the playing sound, so
+    every entity voice stayed at the volume it had when Play started (0 at auto-activate → total silence since D6). Same for the
+    Facet's PitchMultiplier. Fix: create_node with declaring_class=/Script/Engine.AudioComponent (shows as CallFunction, pins
+    self/NewVolumeMultiplier) and rewire. ALWAYS check audio setters with find_nodes: a "VariableSet" node = wrong.
+    Diagnostic: Scratch audiosessions.ps1 (Core Audio per-app peak meter) → UnrealEditor session peak 0.0000 = Unreal is silent.
+    Also: Voice no longer auto-activates; StartVoiceIfNeeded (start of UpdateVoice) plays it once when volume > 0.01. All entity
+    SoundWaves VirtualizationMode = PlayWhenSilent. Meta Quest Link app: the "Quest 2 Headphones" volume slider was at ZERO too.
+  - (PROJECTION) BP_FloorProjector capture show flags: Fog / VolumetricFog / AtmosphericFog OFF. Otherwise the 10 m ortho capture
+    looks down through the dense fog (density 28) and the painting renders black.
   - (FOG) Height fog only shows on SURFACES: the empty black sky receives none, so BP_PlaySpace has a FogDome (Sphere, M_FogDome:
     unlit black two-sided, no collision, scale = radius/50) to catch it. Volumetric fog REPLACES the height-fog inscattering
     within its range and only scatters light from LIGHTS, so in this emissive-only scene it just darkens: keep it off. Additive
@@ -773,6 +783,11 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      AUDIO: UE plays to "Headphones (Oculus Virtual Audio Device)"; live probe: Monolith Voice playing, vol ~1.1 at 1.15 m. The drone
      is ~80% 50 Hz sub (SubPack design), so it is near-inaudible on headphones/Quest without a SubPack.
      Human heard NOTHING at all (headphones in the Quest) → root cause: editor mutes audio when unfocused (§7 AUDIO). Fixed.
+  AUDIO FIXED (2026-12-02, agent-verified via Windows per-app peak meter: Monolith 0.06→0.25 as it emerges, no manual restart).
+     Root cause: UpdateVoice used a raw property set for VolumeMultiplier (see §7 AUDIO ROOT CAUSE). Also Quest 2 Headphones
+     volume in the Meta Quest Link app was at 0 (human to raise). Facet pitch nodes fixed the same way. Projection was black
+     because of the new dense fog: projector capture now has fog show flags off.
+  9. FUTURE (human): change the VISUALS of the floor projection (look/style of the painting). Discuss before E8.
   8. FUTURE DISCUSSION: how participant behaviour maps onto the construction of the sculpture (currently: floor pos → XY, time →
      height, lead/gaze entity → piece kind, dwell → bigger/more). Revisit with the human before E8.
 - 2026-12-02 HEADSET TEST #1 (human, VR Preview via Link, 15:43): full piece ran, per the log: START → Monolith emerging 4.7 s → leading
