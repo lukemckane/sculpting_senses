@@ -733,6 +733,12 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-02 HEADSET TEST #1 (human, VR Preview via Link, 15:43): full piece ran, per the log: START → Monolith emerging 4.7 s → leading
+  9.5 s → HandOff/Choir 79.5 s → leading 86 s → complete 180 s; spectator mode accepted (SetSpectatorScreenMode(6)); 10 dwell taps;
+  no BP errors; 10-bit swapchain unsupported → 8 bpc (relevant to fog banding). BUT the PlaySpace floor/edges had ZERO scale and fog
+  density 0 in that run: the level's construction script had run while the DA was broken, and PIE copies the editor world without
+  re-running construction. FIX: BP_PlaySpace EventBeginPlay now calls BuildSpace() (rebuilds from the DA every Play); verified floor
+  4.572, void 200, fog 0.04 in PIE. Headset feedback from the human: see Questions/answers below.
 - 2026-12-02 FIX: DA_ExperienceSettings had reloaded with almost all values 0 after the editor restart (see §7 note). Restored all 56
   values explicitly into the DA (demo values 180 s / lead 70, fake off, autostart on, sequence [Monolith, Choir]), zeroed the class
   CDO so nothing depends on it. Sanity PIE: bounds ±228.6, Monolith leads, no errors.
