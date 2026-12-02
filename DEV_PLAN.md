@@ -480,6 +480,24 @@ checklist into a show-run checklist.
   Command on BeginPlay during PIE.
 - Niagara / MetaSounds: classes exist (NiagaraSystem, MetaSoundSource, MetaSoundSourceBuilder) but
   there are no editing tools. They need a hand-made custom tool, the human building them, or a runtime alternative.
+- Blueprint authoring recipes (verified in A4):
+  - `BlueprintTools.add_variable` only supports bool/int/float/byte/name/string/text/Vector/Rotator/Transform/
+    Vector2D/LinearColor. For enum / struct / map variables use run_python: `unreal.BlueprintEditorLibrary`
+    (`add_member_variable`, `change_member_variable_type`, `get_array_type`, `set_blueprint_variable_instance_editable`,
+    `set_blueprint_variable_category`) with an `unreal.EdGraphPinType().import_text('(PinCategory="byte",
+    PinSubCategoryObject="/Game/.../E_X.E_X",PinValueType=(TerminalCategory="struct",TerminalSubCategoryObject=
+    "/Script/CoreUObject.LinearColor"),ContainerType=Map)')`. (`get_map_type` turned the enum key into a string.)
+  - Defaults: `ObjectTools.set_properties` on `<BP>.Default__<Name>_C` (or a DA instance) accepts JSON; user enums
+    take their display names ("Monolith"), maps as {"Monolith": {r,g,b,a}}.
+  - DSL node ids: `(event EventBeginPlay ...)` (not ReceiveBeginPlay); string concat = `Utilities|String|Append`;
+    `Utilities|String|ToString(Float)`; member getter on another BP = `Class|BPExperienceSettings|GetSpaceWidthCm :self obj`
+    (class name loses its underscore); BP member var getter = `Variables|Default|GetX`.
+  - Enum switch pins use internal names (NewEnumerator0..N), not display names.
+  - Data assets: run_python `unreal.DataAssetFactory()` with `data_asset_class`; MPC: `MaterialParameterCollectionFactoryNew`
+    + `scalar_parameters` list of `CollectionScalarParameter`.
+  - Test actors: spawn via `EditorActorSubsystem.spawn_actor_from_class`, PIE, read log, destroy. Never `save_assets([])`
+    while the XR template level is dirty; save specific paths instead.
+  - `unreal.KismetNodeHelperLibrary` isn't in Python; check enum labels by round-tripping set/get_properties.
 - Spectator screen node names in 5.8:
 - Spatialization method used:
 - Project rendering settings chosen (A3, Config/DefaultEngine.ini): OpenXR (+EyeTracker, HandTracking)
@@ -506,7 +524,7 @@ checklist into a show-run checklist.
 ---
 
 ## 8. Progress
-- [x] A1  - [x] A2  - [x] A3  - [ ] A4
+- [x] A1  - [x] A2  - [x] A3  - [x] A4
 - [ ] B1  - [ ] B2  - [ ] B3 [HUMAN]
 - [ ] C1  - [ ] C2  - [ ] C3
 - [ ] D1  - [ ] D1-[HUMAN] projector  - [ ] D2  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
@@ -518,12 +536,11 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L
-**IN PROGRESS:** A4. Done: BP_ExperienceSettings (PrimaryDataAsset, 23 vars, category Settings, defaults
-from §3.3), DA_ExperienceSettings, MPC_Experience (4 scalars), all saved. Left: enums + structs (human, see
-below), then add EntitySequence (array of E_EntityType) + EntityColors (map E_EntityType→LinearColor) vars to
-BP_ExperienceSettings, a test print, commit.
-**Last session summary:** Setup session: git + LFS + GitHub remote done (A2). Found MCP server wasn't auto-starting; human enabled Auto Start Server and relaunched. Server confirmed answering at 127.0.0.1:8000/mcp. Session restarted so Claude Code loads the `unreal-mcp` tools.
-**Next step:** A1: confirm `unreal-mcp` tools are loaded (list_toolsets), test one call per toolset, fill §7.
+**IN PROGRESS:** none
+**Last session summary:** A1, A3, A4 done. The MCP had no Python/console/Niagara/MetaSound tools, so I added the
+SculptAgentTools Python toolset (Content/Python/init_unreal.py) → full editor Python via run_python. MCP tool search is
+now OFF (all tools native). The human made the 2 enums + 2 structs by hand. Render settings set for VR.
+**Next step:** B1: create /Game/Sculpt/Maps/L_Experience (empty, no sky/light), PostProcessVolume, BP_PlaySpace.
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -531,8 +548,8 @@ BP_ExperienceSettings, a test print, commit.
   "MCP Editor Tool Library" Blueprint by hand (Content Browser right-click), which I then fill with
   RunConsole / RunPython functions. Done, but tools only register if tool search is off (see §7).
 **`[HUMAN]` actions waiting:**
-- A4: create in /Game/Sculpt/Core (Content Browser → Add → Blueprint → Enumeration / Structure). Neither the MCP
-  nor editor Python can add enum entries or struct fields. Names must match exactly:
+- none. (Done by human 2026-12-02: enums/structs below. Future enums/structs must also be made by hand, so batch them.)
+  Spec that was used, in /Game/Sculpt/Core:
   - `E_EntityType`: None, Monolith, Choir, Tendril, Weaver, Facet, Murmuration
   - `E_EntityState`: Dormant, Emerging, Luring, Leading, HandingOff, Fading
   - `S_TraceSample`: TimeSec (Float), FloorPos (Vector 2D), HeadHeightCm (Float), Velocity (Vector),
@@ -545,6 +562,8 @@ BP_ExperienceSettings, a test print, commit.
 - 2026-12-01 A1: toolsets mapped (§7). PIE, save, logs and viewport capture verified. Gap: no Niagara/MetaSound/console/Python tools.
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
+- 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-02 A4: E_EntityType, E_EntityState, S_TraceSample, S_PieceRule (human), BP_ExperienceSettings (25 vars) + DA + MPC_Experience. PIE test printed SpaceWidthCm=457.2, FogDensity=0.04 from the DA (test BP deleted).
 
 **Template for the wrap-up rewrite:**
 ```
