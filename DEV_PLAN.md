@@ -498,6 +498,21 @@ checklist into a show-run checklist.
   - Test actors: spawn via `EditorActorSubsystem.spawn_actor_from_class`, PIE, read log, destroy. Never `save_assets([])`
     while the XR template level is dirty; save specific paths instead.
   - `unreal.KismetNodeHelperLibrary` isn't in Python; check enum labels by round-tripping set/get_properties.
+  - (B1) `write_graph_dsl` can NOT write UserConstructionScript ("AddEvent|UserConstructionScript does not exist").
+    Put the logic in a function (e.g. BuildSpace) and wire the construction-script entry → `CallFunction|<Fn>` with
+    create_node + get_node_infos + connect_pins.
+  - (B1) **After adding a new setting var, also set it on DA_ExperienceSettings** (the existing DA keeps 0, not the
+    CDO default). Copy it over with run_python: `da.set_editor_property(n, cdo.get_editor_property(n))`.
+  - (B1) Bool getters drop the b: `Class|BPExperienceSettings|GetShowDebugBounds`, `GetUseVolumetricFog`.
+    Vector2D: `Math|Vector2D|MakeVector2D` / `BreakVector2D`; `Math|Float|Clamp(Float)` (Value/Min/Max);
+    `Math|Float|Max(Float)`; `Transformation|GetActorLocation`; `Utilities|IsValid` with (:"Is Valid") / (:"Is Not Valid").
+  - (B1) Python has no rerun_construction_scripts on actors. Destroy + respawn to re-run them. Test BP functions in the
+    editor with `actor.call_method('FnName', (args,))`.
+  - (B1) ExponentialHeightFogComponent props in 5.8: `fog_inscattering_luminance` (setter node still
+    SetFogInscatteringColor), `enable_volumetric_fog`.
+  - (B1) New empty level without a save prompt: `EditorLoadingAndSavingUtils.new_blank_map(False)` then `save_map`.
+  - Image capture helper: scratchpad `decode.py <toolresult.txt> <out.png> [maxpx]` (recreate if the scratchpad was wiped:
+    json → returnValue.image.data → b64 → PIL thumbnail).
 - Spectator screen node names in 5.8:
 - Spatialization method used:
 - Project rendering settings chosen (A3, Config/DefaultEngine.ini): OpenXR (+EyeTracker, HandTracking)
@@ -525,7 +540,7 @@ checklist into a show-run checklist.
 
 ## 8. Progress
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
-- [ ] B1  - [ ] B2  - [ ] B3 [HUMAN]
+- [x] B1  - [ ] B2  - [ ] B3 [HUMAN]
 - [ ] C1  - [ ] C2  - [ ] C3
 - [ ] D1  - [ ] D1-[HUMAN] projector  - [ ] D2  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
 - ---- demo cut line ----
@@ -536,13 +551,12 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L (re-checked before B1: 28% used, still >60% left)
-**IN PROGRESS:** B1. Plan: L_Experience (new level) + unbound PPV; M_Floor/M_DebugBounds; BP_PlaySpace (floor,
-outer floor, 4 edge meshes, ExponentialHeightFog component, all sized from DA in the construction script) + GetBounds/
-GetInsetBounds/ClampToInset/FloorToSculpture; new setting FogColor. Acceptance: width 600 → capture.
+**IN PROGRESS:** none
 **Last session summary:** A1, A3, A4 done. The MCP had no Python/console/Niagara/MetaSound tools, so I added the
 SculptAgentTools Python toolset (Content/Python/init_unreal.py) → full editor Python via run_python. MCP tool search is
 now OFF (all tools native). The human made the 2 enums + 2 structs by hand. Render settings set for VR.
-**Next step:** B1: create /Game/Sculpt/Maps/L_Experience (empty, no sky/light), PostProcessVolume, BP_PlaySpace.
+**Next step:** B2: duplicate the XR template pawn → /Game/Sculpt/Player/BP_SculptPawn, strip teleport/turn/grab; set
+L_Experience as the editor startup map and game default map; GameMode override in L_Experience World Settings; PlayerStart at center.
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -565,6 +579,11 @@ now OFF (all tools native). The human made the 2 enums + 2 structs by hand. Rend
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-02 B1: L_Experience (PPV_Global: manual exposure, bloom 0.8, grain 0.15, vignette 0.3; PlaySpace at origin).
+  BP_PlaySpace: Floor/VoidFloor (M_Floor), 4 edges (M_DebugBounds, bShowDebugBounds), Fog component (FogDensity/FogColor/
+  bUseVolumetricFog), built in BuildSpace(); GetBounds/GetInsetBounds/ClampToInset/WorldToFloor/FloorToSculpture tested.
+  New settings: FogColor, VoidFloorSizeCm 20000, DebugLineWidthCm 2. Width 600 test passed (capture), reverted.
+  Note: post-process look values live on PPV_Global, not in the DA (tuned in the level).
 - 2026-12-02 A4: E_EntityType, E_EntityState, S_TraceSample, S_PieceRule (human), BP_ExperienceSettings (25 vars) + DA + MPC_Experience. PIE test printed SpaceWidthCm=457.2, FogDensity=0.04 from the DA (test BP deleted).
 
 **Template for the wrap-up rewrite:**
