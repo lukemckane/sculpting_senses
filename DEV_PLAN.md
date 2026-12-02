@@ -551,7 +551,8 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L (re-checked before B1: 28% used, still >60% left)
-**IN PROGRESS:** none
+**IN PROGRESS:** B2. Plan: duplicate XR template pawn → Player/BP_SculptPawn, delete teleport/turn/grab/menu graphs,
+add BP_TraceRecorder stub component, GM_Sculpt game mode, L_Experience as startup/default map, PlayerStart at center.
 **Last session summary:** A1, A3, A4 done. The MCP had no Python/console/Niagara/MetaSound tools, so I added the
 SculptAgentTools Python toolset (Content/Python/init_unreal.py) → full editor Python via run_python. MCP tool search is
 now OFF (all tools native). The human made the 2 enums + 2 structs by hand. Render settings set for VR.
