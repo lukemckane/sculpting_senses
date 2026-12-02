@@ -636,7 +636,7 @@ checklist into a show-run checklist.
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
 - [x] B1  - [x] B2  - [ ] B3 [HUMAN]
 - [x] C1  - [x] C2  - [x] C3
-- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [x] D4  - [x] D5  - [x] D6 (Monolith; [HUMAN] SubPack check pending)  - [x] D7 ([HUMAN] feel check pending)  - [ ] D8 [HUMAN]
+- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [x] D4  - [x] D5  - [x] D6 (Monolith; [HUMAN] SubPack check pending)  - [x] D7 ([HUMAN] feel check pending)  - [~] D8 (agent run passed; [HUMAN] in-headset run pending)
 - ---- demo cut line ----
 - [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
 
@@ -644,17 +644,47 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** 36% used (64% left) → up to 4 M / 2 L. Plan: D4 Choir, D8 demo run-through.
-**IN PROGRESS:** D8: demo values (Duration 180, Lead 70), full fake run, final PNG to Saved/Demo, Demo Checklist in §9.
-**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1–C3, D1–D7 done and pushed. The MCP has no Python/console/
+**Session budget:** this round (36% at start) used D4 + D8 (2 M). Next session: ask for /usage.
+**IN PROGRESS:** none
+**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1–C3, D1–D7 done; D8 agent run passed. All pushed. **Feature freeze applies once the human confirms D8 in the headset.** The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
 by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
 (visible only to scene captures) → BP_FloorProjector → RT_FloorProjection. See Docs/progress/*.png.
-**Next step:** D8 demo run-through: demo values (ExperienceDurationSec 180–240, LeadDurationSec 45), a full fake run (Monolith →
-Choir), no errors in the log, final projection PNG → Saved/Demo/ (+ copy to Docs/progress), write the Demo Checklist into §9.
+**Next step:** HUMAN: one full in-headset run following the DEMO CHECKLIST below (it also covers the B3/D1/D6/D7 checks). Agent,
+while waiting / after feedback: only bug fixes and tuning from that run (feature freeze per §5). Known tuning candidates: Choir pieces
+dense on the projection (DT_PieceRules Choir CountPerSpawn 2 → 1 or SpawnEveryNSamples 2), floor projection calibration values,
+fog density. After the demo: Phase E (E1 recorded walks first).
 **Gotchas / things that didn't work:**
 -
+**DEMO CHECKLIST (D8)**
+*Setup (once, before people arrive)*
+1. Quest + Link CABLE to the PC; Quest: Quick Settings → Quest Link → Launch. Boundary = the taped 15×15 ft area. Stand at its
+   CENTRE facing "forward" (+X) and recentre (hold the Meta button). Room: dim but not pitch black (the cameras need some light).
+2. Windows: extend the desktop to the projector. Open the Unreal project (L_Experience opens automatically).
+3. Content Browser → Sculpt/Core/DA_ExperienceSettings: bUseFakeParticipant = OFF, bAutoStart = ON, ExperienceDurationSec 180,
+   LeadDurationSec 70 (demo values; full piece = 420/60), bShowDebugBounds = OFF for visitors (ON while setting up). Save.
+4. Level viewport: Ctrl+R (Realtime off). Play dropdown (⋮) → VR Preview. The PC mirror (spectator) window should show the
+   top-down sculpture "painting" on black. Drag that window to the projector and maximise it.
+5. First-time calibration: walk toward one wall; the painting should grow toward the same wall on the floor. If not, stop
+   Play and adjust ProjectionYawDeg (90° steps first), ProjectionOffsetCm, ProjectionScale in the DA, then Play again.
+*Each participant*
+6. Fit headphones/SubPack, headset, both controllers. Guide them to the centre, facing forward. Say: "Walk slowly. Follow
+   whatever draws you. Pause whenever you like. You'll be guided."
+7. Click the VR Preview/mirror window to focus it and press **R**. That runs about 5 s of darkness, then the Monolith emerges, lures
+   (look at it) and leads, then hands off to the Choir, which leads, and the piece ends at 3 min (everything fades and the painting
+   freezes on the floor).
+8. Optional: capture the floor painting for them (Win+Shift+S on the projector window).
+9. Take the headset off, then press **R** to reset for the next person (this clears the painting and starts the darkness again). Or stop
+   Play and start VR Preview again if anything looks wrong.
+*Fallbacks*
+- No projector: show the mirror window on the laptop screen.
+- Mirror shows the eye view instead of the painting: open Sculpt/Projection/RT_FloorProjection (double-click; it updates live
+  during Play) on the second screen. (EUW_ProjectorWindow fallback not built yet.)
+- Stutter / fog banding: DA bUseVolumetricFog = OFF; raise PPV_Global film grain.
+- An entity gets stuck or wanders oddly: press R. Tracking lost in the dark: raise the room light a little.
+- Choir missing for some reason: the Director logs a WARNING and the Monolith-only piece still completes.
+
 **Questions for human:**
 - The MCP has no Niagara / MetaSound / console / editor-Python tools (§7). The plan is to have the human make one custom
   "MCP Editor Tool Library" Blueprint by hand (Content Browser right-click), which I then fill with
@@ -692,6 +722,11 @@ Choir), no errors in the log, final projection PNG → Saved/Demo/ (+ copy to Do
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-03 D8 (agent part): demo values saved: ExperienceDurationSec 180, LeadDurationSec 70 (instead of 45 so two leads fill the
+  3 min; full piece stays 420/60), bAutoStart on, fake off. Full fake run, no runtime errors: START 0 → Monolith emerging 4.5 s →
+  leading 15 s → HandOff + Choir emerging 85 s → leading 95 s → HandOff 165 s → "Experience complete" 180 s, generator stopped.
+  4030 instances (trunk 414, boxes 416, orbs 1600, stems 1600; cap 6000). Final projection: Saved/Demo/demo_final_projection.png
+  (+ Docs/progress/D8_demo_final_projection.png, D8_demo_sculpture_34.png). DEMO CHECKLIST written in §9. Remaining: [HUMAN] run.
 - 2026-12-03 D4: Entities/BP_Entity_Choir (child of EntityBase, EntityType Choir, Body mesh cleared). "Cloud" SceneComponent root
   with ISMs SmallOrbs (55, 3–8 cm, M_GlowSolid Intensity 4), BigOrbs (6, 18–34 cm, NEW M_FresnelRim: unlit ADDITIVE, Colour ×
   Fresnel^RimExponent 3 × Intensity 6 × Presence, i.e. dark core and amber rim), Dust (120 × 1.2 cm, Intensity 2), placed by BuildLook
