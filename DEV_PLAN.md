@@ -559,6 +559,10 @@ checklist into a show-run checklist.
   - (HAPTICS) UE 5.8 OpenXR SetHapticFeedbackValues (OpenXRInput.cpp) vibrates for ONE FRAME (duration = CurrentDeltaTime) and
     passes Frequency as raw Hz (0 = XR_FREQUENCY_UNSPECIFIED = controller default). So SetHapticsByValue must be re-sent EVERY TICK
     while a pulse is on, with Frequency 0.0. Sending only on on/off transitions gives an imperceptible ~11 ms blip.
+  - (AUDIO) The EDITOR mutes ALL audio (FApp::SetVolumeMultiplier(0), EditorEngine.cpp) whenever its window lacks Windows focus,
+    including VR Preview, unless LevelEditorMiscSettings.bAllowBackgroundAudio. The headset/Link app can take focus, giving total
+    silence while AudioComponents report playing. Fixed in Config/DefaultEditorPerProjectUserSettings.ini (bAllowBackgroundAudio=True)
+    + DefaultEngine.ini [Audio] UnfocusedVolumeMultiplier=1.0 (packaged builds). Python property name: 'bAllowBackgroundAudio'.
   - (FOG) Height fog only shows on SURFACES: the empty black sky receives none, so BP_PlaySpace has a FogDome (Sphere, M_FogDome:
     unlit black two-sided, no collision, scale = radius/50) to catch it. Volumetric fog REPLACES the height-fog inscattering
     within its range and only scatters light from LIGHTS, so in this emissive-only scene it just darkens: keep it off. Additive
@@ -768,6 +772,7 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      HapticFrequency vars are now unused (character comes from rhythm + amplitude). Entity pulses still only while Emerging/Luring.
      AUDIO: UE plays to "Headphones (Oculus Virtual Audio Device)"; live probe: Monolith Voice playing, vol ~1.1 at 1.15 m. The drone
      is ~80% 50 Hz sub (SubPack design), so it is near-inaudible on headphones/Quest without a SubPack.
+     Human heard NOTHING at all (headphones in the Quest) → root cause: editor mutes audio when unfocused (§7 AUDIO). Fixed.
   8. FUTURE DISCUSSION: how participant behaviour maps onto the construction of the sculpture (currently: floor pos → XY, time →
      height, lead/gaze entity → piece kind, dwell → bigger/more). Revisit with the human before E8.
 - 2026-12-02 HEADSET TEST #1 (human, VR Preview via Link, 15:43): full piece ran, per the log: START → Monolith emerging 4.7 s → leading
