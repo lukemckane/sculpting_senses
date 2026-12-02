@@ -680,7 +680,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none. Monolith v2 (far moves, earlier trigger), handoff spacing and projection mapping v1 (entity materials, look-direction branching, distance → scale, gaze → opacity) done; next: human headset check.
+**IN PROGRESS:** none. Projector alignment (no stretching + mouse move/scale, C key) done; needs a VR Preview check with a real mouse on the projector window. Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -704,8 +704,13 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
    LeadDurationSec 70 (demo values; full piece = 420/60), bShowDebugBounds = OFF for visitors (ON while setting up). Save.
 4. Level viewport: Ctrl+R (Realtime off). Play dropdown (⋮) → VR Preview. The PC mirror (spectator) window should show the
    top-down sculpture "painting" on black. Drag that window to the projector and maximise it.
-5. First-time calibration: walk toward one wall; the painting should grow toward the same wall on the floor. If not, stop
-   Play and adjust ProjectionYawDeg (90° steps first), ProjectionOffsetCm, ProjectionScale in the DA, then Play again.
+5. First-time calibration: click the mirror window and press **C** (ALIGN mode: mouse cursor + a green outline of the
+   playspace edges, a centre cross and an arm pointing to +X). Drag with the left mouse button to move the image, mouse
+   wheel to scale it (around the cursor; hold Left Shift for fine steps), arrow keys to nudge 5 px (1 px with Shift),
+   Backspace = reset to fit-to-height. Line the green border up with the tape on the floor, then press **C** again (saved to
+   Saved/SaveGames/ProjectorCalibration.sav, loaded automatically next time). The image always keeps its square aspect and
+   can't go past the window edge. Then walk toward one wall; the painting should grow toward the same wall. If it grows the
+   wrong way, stop Play and change ProjectionYawDeg (90° steps) in the DA.
 *Each participant*
 6. Fit headphones/SubPack, headset, both controllers. Guide them to the centre, facing forward. Say: "Walk slowly. Follow
    whatever draws you. Pause whenever you like. You'll be guided."
@@ -853,6 +858,22 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      run, camera fixed at yaw 0 so all branches point +X and most bubbles sit at the 0.15 gaze floor):
      Docs/progress/Projection_entity_mats.png + _zoom.png. [HUMAN] headset check: the PIE camera never looks at
      the entities, so the real gaze/opacity effect is untested.
+  PROJECTOR ALIGNMENT (2026-12-02, human request; PIE-verified logic, VR mirror untested): the mirror window stretched the
+     square RT. Spectator mode is now TexturePlusEye (BeginPlay pin) and BP_FloorProjector.ApplyLayout (every tick, from
+     CalibTick) calls SetSpectatorScreenModeTexturePlusEyeLayout with a square texture rect: CalibSize = rect height as a
+     fraction of the window height (clamped CalibMinSize 0.05 … min(1, W/H)), CalibCenter normalised and clamped so the rect
+     stays inside 0–1 (the engine rejects rects outside 0–1, see HeadMountedDisplayTypes.h IsValid). The eye rect is required
+     to be valid, so it is a quarter-size rect hidden under the texture (bDrawEyeFirst, bClearBlack).
+     Input (EnableInput in SetupCalib, inserted after SetSpectatorScreenTexture in BeginPlay): C → ToggleCalib (cursor,
+     GameAndUI/GameOnly, builds + shows ISM_Calib in the capture, saves on exit), LMB → DragBegin/DragEnd (CalibTick moves the
+     centre by mouse delta / viewport size), wheel → CalibWheel(±1) (×1.03, Shift 1.005, about the cursor), arrows →
+     CalibNudge (5 px, Shift 1 px), Backspace → CalibReset, LeftShift → bFine. All but C are ignored unless ALIGN mode is on.
+     Persistence: BP_ProjectorCalibSave (SaveGame) slot "ProjectorCalibration"; LoadCalib in SetupCalib.
+     ISM_Calib (Cube, M_ProjectorCalib bright green unlit, scene-capture-only): playspace border 4 cm inset, centre cross and a
+     +X arm with an end marker. Assets/component built by Tools/build_projector_calib.py; the BP logic was written with the
+     graph DSL. Bool vars lose their "b" in DSL node ids (Variables|Default|GetCalibrating).
+     PIE-tested via Python: nudge 5 px = 5/1219, edge clamps exact, max size 1.0, reset, save → restart → load. Not testable
+     here: real mouse drag/wheel and the VR mirror itself. [HUMAN] VR Preview check on the projector.
   9. FUTURE (human): change the VISUALS of the floor projection (look/style of the painting). Discuss before E8.
      (Partly started: pieces now use the entity materials, see above.)
   8. FUTURE DISCUSSION: how participant behaviour maps onto the construction of the sculpture (currently: floor pos → XY, time →
