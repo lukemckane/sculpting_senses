@@ -521,6 +521,15 @@ checklist into a show-run checklist.
     then component `get_editor_property('VarName')`.
   - (C1) The editor drops to ~3 fps in PIE when it isn't focused, so timers fire in bursts with the same timestamp. Harmless
     for tests. For timing-sensitive checks, untick Editor Preferences → General → Performance → "Use Less CPU when in Background".
+  - (C2) **Pure nodes re-evaluate once per consumer.** A pure random (RandomFloatinRangefromStream) or GetActorLocation
+    used in 2 places gives 2 different values, and `bind` does NOT cache pure nodes. Cache them: set a member var first
+    (`Variables|Default|SetTmpX ...`), then read it with GetTmpX. Impure nodes (BP functions not marked pure, like
+    ClampToInset) ARE cached. RandomStream member var passed to the *FromStream nodes advances correctly.
+  - (C2) DSL `(if c ...)` without else DOES continue to the statements after it (verified).
+  - (C2) CaptureViewport during PIE still renders the EDITOR world. PIE debug lines aren't visible. Verify paths by reading
+    the recorder's Samples array (struct.export_text(), regex FloorPos_...=(X=..,Y=..)).
+  - (C2) StartPIE warmupSeconds ≥ ~30 makes the tool time out (PIE still starts). Use ≤ 20.
+  - `Utilities|Struct|MakeLinearColor` (not Math|Color).
   - Image capture helper: scratchpad `decode.py <toolresult.txt> <out.png> [maxpx]` (recreate if the scratchpad was wiped:
     json → returnValue.image.data → b64 → PIL thumbnail).
 - Spectator screen node names in 5.8:
@@ -551,7 +560,7 @@ checklist into a show-run checklist.
 ## 8. Progress
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
 - [x] B1  - [x] B2  - [ ] B3 [HUMAN]
-- [x] C1  - [ ] C2  - [ ] C3
+- [x] C1  - [x] C2  - [ ] C3
 - [ ] D1  - [ ] D1-[HUMAN] projector  - [ ] D2  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
 - ---- demo cut line ----
 - [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
@@ -561,8 +570,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L (re-checked before B1: 28% used, still >60% left)
-**IN PROGRESS:** C2. Plan: Dev/BP_FakeParticipant (tag FakeParticipant), Tick random walk with RandomStream, pauses,
-bounce from inset edge, optional LeadTarget pull, debug trail; settings Fake*. New budget round: 39% used → up to 4 M / 2 L.
+**IN PROGRESS:** none. (New budget round at 39% used → up to 4 M / 2 L; C2 used S.)
 **Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1 done and pushed (budget of 4 M used; usage was 37% at C1 start).
 Headset tests use a TETHERED Link cable (no Air Link for now). Earlier in the session: A1, A3, A4 done. The MCP had no Python/console/Niagara/MetaSound tools, so I added the
 SculptAgentTools Python toolset (Content/Python/init_unreal.py) → full editor Python via run_python. MCP tool search is
@@ -601,6 +609,11 @@ bUseFakeParticipant=true: the recorder picks it up via the tag, and the floor po
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-02 C2: Dev/BP_FakeParticipant (tag FakeParticipant). The recorder SPAWNS it at PlaySpace center when
+  bUseFakeParticipant and none exists, so nothing needs placing. Tick: pause chance/sec → pause 1–4 s; else Walk → optional
+  PullToLead (LeadTarget actor var, for D2/D5) → Step: heading noise × sqrt(dt), ClampToInset, turn toward center ±45°
+  at the edge, debug trail (FakeDebugTrailSec). Settings Fake*. PIE 21 s: wandering path, max 176 cm from center
+  (inset 183.6), 44 dwelling samples. Flag off: no fake, camera sampled.
 - 2026-12-02 C1: BP_TraceRecorder. BeginPlay finds BP_PlaySpace, source = first actor tagged "FakeParticipant" if
   bUseFakeParticipant, else the player camera manager. Looping timer 1/SampleRateHz → TakeSample → ProcessSample(Loc):
   floor pos (PlaySpace.WorldToFloor), head height, velocity, dwell, makes S_TraceSample, ring buffer (TraceRingBufferSize
