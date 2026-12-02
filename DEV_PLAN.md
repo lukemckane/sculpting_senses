@@ -645,7 +645,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** usage reset; 12% used (88% left) → up to 4 M or 2 L.
-**IN PROGRESS:** none
+**IN PROGRESS:** D7 haptics: procedural SetHapticsByValue pulses in BP_EntityBase.UpdateHaptics (period/on/freq per entity, × proximity × presence, Emerging/Luring only) + dwell pulse in the recorder. (Budget: 3 of 4 M used; D7 is S.)
 **Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2, D3, D5, D6 done and pushed (D4 Choir, D7 haptics not yet). The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
