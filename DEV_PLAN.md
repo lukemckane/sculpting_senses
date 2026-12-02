@@ -636,7 +636,7 @@ checklist into a show-run checklist.
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
 - [x] B1  - [x] B2  - [ ] B3 [HUMAN]
 - [x] C1  - [x] C2  - [x] C3
-- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [ ] D4  - [x] D5  - [x] D6 (Monolith; [HUMAN] SubPack check pending)  - [ ] D7  - [ ] D8 [HUMAN]
+- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [ ] D4  - [x] D5  - [x] D6 (Monolith; [HUMAN] SubPack check pending)  - [x] D7 ([HUMAN] feel check pending)  - [ ] D8 [HUMAN]
 - ---- demo cut line ----
 - [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
 
@@ -644,9 +644,9 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** usage reset; 12% used (88% left) → up to 4 M or 2 L.
-**IN PROGRESS:** D7 haptics: procedural SetHapticsByValue pulses in BP_EntityBase.UpdateHaptics (period/on/freq per entity, × proximity × presence, Emerging/Luring only) + dwell pulse in the recorder. (Budget: 3 of 4 M used; D7 is S.)
-**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2, D3, D5, D6 done and pushed (D4 Choir, D7 haptics not yet). The MCP has no Python/console/
+**Session budget:** this round (12% at start) used 3 M + 1 S (D3b, D5, D6, D7). Next session: ask for /usage, set the budget from §2.1.
+**IN PROGRESS:** none
+**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2, D3, D5, D6, D7 done and pushed (D4 Choir not yet). The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
 by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
@@ -656,7 +656,7 @@ ISM cloud of small solid warm orbs (M_GlowSolid, EntityColors[Choir]) + a few la
 M_FresnelRim: unlit additive, emissive = Color × Fresnel^k × Presence) + tiny dust specks; bobbing via OnEntityTick (sin of time
 on the component Z) and a slow drift; personality: playful, quick small moves, orbit near the participant (PreferredDistance ~110).
 Map EntityClasses[Choir], add DT_PieceRules already has Choir. Voice: synth a soft detuned vocal-ish pad + random plinks as a WAV
-(Tools/gen_*.py like gen_drone.py) → SW_ChoirPad on its Voice. Then D7 haptics, then D8.
+(Tools/gen_*.py like gen_drone.py) → SW_ChoirPad on its Voice. Choir haptics: set its Haptic* vars to short random-feeling taps (e.g. period 0.37, on 0.04, freq 0.8, amp 0.35). Then D8.
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -664,6 +664,9 @@ Map EntityClasses[Choir], add DT_PieceRules already has Choir. Voice: synth a so
   "MCP Editor Tool Library" Blueprint by hand (Content Browser right-click), which I then fill with
   RunConsole / RunPython functions. Done, but tools only register if tool search is off (see §7).
 **`[HUMAN]` actions waiting:**
+- **D6/D7 sound + haptics check** (same headset session): with the SubPack on, is the Monolith drone felt in the chest, and does it
+  get louder as you approach / when it starts leading? In the controllers: short square pulses while it emerges/lures (stronger
+  when closer), and a soft tap a moment after you stop walking.
 - **D1 projector check** (with B3, in VR Preview): set the Settings asset's bUseFakeParticipant = false. The desktop/mirror
   window should show the top-down sculpture painting (black + blue/white lines) instead of the eye view. Walk toward one wall →
   the painting should extend toward that same wall on the projected floor. If it's rotated or mirrored, report it; we adjust
@@ -693,6 +696,14 @@ Map EntityClasses[Choir], add DT_PieceRules already has Choir. Voice: synth a so
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-03 D7: haptics, procedural instead of HFX curve assets. BP_EntityBase.UpdateHaptics(Dt) (in Tick): a clock mod
+  HapticPeriodSec; "on" while clock < HapticOnSec AND State is Emerging/Luring; sends SetHapticsByValue (Game|Feedback|
+  SetHapticsbyValue, both hands) ONLY on on/off transitions (so entities don't fight), amplitude = HapticAmplitude × Proximity ×
+  Presence. Base defaults = Monolith "short square pulses on the beat": period 0.6, on 0.08, freq 0.25, amp 0.6 (category Haptics,
+  per-entity overridable). Recorder.CheckDwellHaptic (start of TakeSample): rising edge of bDwelling → pulse DwellHapticAmp 0.25 @
+  DwellHapticFreq 0.5 for DwellHapticSec 0.15 (timer → StopDwellHaptic). PIE: one "[Sculpt] dwell pulse" when standing; the entity
+  clock cycles while Luring. [HUMAN] D7 check: feel the Monolith pulses while it lures/emerges (stronger when closer) and a soft
+  tap when you stop walking.
 - 2026-12-03 D6: Monolith sound. Tools/gen_drone.py (numpy, offline) → Audio_Src/SW_MonolithDrone.wav (16 s seamless loop: 50/50.25 Hz
   sub beating + band-limited 150 Hz saw (octave+fifth, 7 harmonics, 1/k^1.6 roll-off), 0.25 Hz pulses, −3 dBFS) → imported as
   /Game/Sculpt/Audio/SW_MonolithDrone (looping) + ATT_Entity. Instead of a MetaSound: a pre-rendered loop driven by an AudioComponent
