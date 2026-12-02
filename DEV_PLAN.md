@@ -677,7 +677,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none. Monolith look/behaviour rework v1 done (concrete + soft edge glow, grid wait-and-reposition, pixel-step satellites); next: human headset feel-check, then the Choir.
+**IN PROGRESS:** none. Monolith rework v1 + Choir rework v1 done (oil-slick bubbles with life cycles, firefly points, wind flow, parting around the participant); next: human headset feel-check of both.
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -805,6 +805,25 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      Captures: Docs/progress/Monolith_concrete_near.png, Monolith_concrete_player.png. Director run: Leading Monolith moved
      (−180,120) → (0,180) around the participant on approach. [HUMAN] headset feel-check before the Choir.
      Note: the editor log file stopped updating mid-session (12:00 local); state was verified via Python instead.
+  CHOIR REWORK v1 (2026-12-02, human request, PIE-verified): all orb motion now lives in MATERIAL WPO (cheap for ~190 ISM
+     instances in VR; no per-instance BP). Tools/build_choir_materials.py builds two unlit ADDITIVE materials sharing 3 Custom
+     nodes: Env (per-instance life envelope from PerInstanceRandom + Time: grow from a point, hold, shrink, gone, respawn),
+     Collapse (−LocalPos × (1−Env) → Transform Local→World, so each sphere scales about its own pivot) and Drift (per-life respawn
+     jitter, individual bobbing, and PARTING: pushes away in XY (+ a little up) from MPC_Experience.ParticipantPos inside
+     AvoidRadiusCm; the pivot is WorldPosition(excl. offsets) − LocalPos→World).
+     M_ChoirBubble (BigOrbs, now 14 × 10–30 cm): thin-film "oil slick" (Fresnel rim + view-angle/swirl-driven warm cosine
+     palette amber→gold→magenta-red, slight tint to EntityColor) + 2 fake specular glints; Period 13 s, EnvA/B/C .12/.78/.92,
+     Jitter 14, Bob 9 cm @0.55, AvoidRadius 95 / Push 75, RimI 2.2, BaseI .12, HiI 3, Swirl 1.
+     M_ChoirFirefly (SmallOrbs + Dust): soft glow ball with flicker; Period 4.5 s, on ~30% (EnvA/B/C .07/.2/.33), each blink at
+     a new spot (Jitter 22), Intensity 5 (BP still sets SmallOrbs 4 / Dust 2), same parting.
+     MPC_Experience: new vector ParticipantPos (default far away); the Choir's PushParticipant() writes GetParticipantLoc every
+     tick (first thing in EventOnEntityTick). ISM bounds_scale 4 (WPO moves verts outside the mesh bounds), no shadows.
+     Movement: Choir overrides MoveStep + LureStep (events) → FlowStep(Dt): never waits; desired point = Lissajous-style wind
+     path around the PlaySpace centre (FlowRangeCm 140, incommensurate 11.2/8.3 °/s + small 33.5/25.6 °/s wobble, z ±FlowZAmpCm 18
+     around HoverHeight, random FlowPhase), followed with VInterpTo (FlowFollow 0.6) and capped at MoveSpeedCmPerSec 55 (so it
+     glides from its spawn point onto the path). Cloud bob + slow spin kept. Captures: Docs/progress/Choir_bubbles_near.png,
+     Choir_top_free.png vs Choir_top_parted.png (participant at the cloud centre → ring, empty middle). Additive = per-vertex
+     fog, so it is dim beyond ~2.5 m (by design of the dark fog). [HUMAN] headset feel-check.
   9. FUTURE (human): change the VISUALS of the floor projection (look/style of the painting). Discuss before E8.
   8. FUTURE DISCUSSION: how participant behaviour maps onto the construction of the sculpture (currently: floor pos → XY, time →
      height, lead/gaze entity → piece kind, dwell → bigger/more). Revisit with the human before E8.
