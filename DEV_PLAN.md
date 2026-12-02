@@ -638,14 +638,14 @@ checklist into a show-run checklist.
 - [x] C1  - [x] C2  - [x] C3
 - [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [x] D4  - [x] D5  - [x] D6 (Monolith; [HUMAN] SubPack check pending)  - [x] D7 ([HUMAN] feel check pending)  - [~] D8 (agent run passed; [HUMAN] in-headset run pending)
 - ---- demo cut line ----
-- [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
+- [ ] E1  - [x] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
 
 ---
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** this round (36% at start) used D4 + D8 (2 M). Next session: ask for /usage.
-**IN PROGRESS:** E2 Tendril (human 2026-12-03: "start building the other entities" before the headset test, overriding the
+**Session budget:** round from 36% used D4, D8, E2 (≈4 M). Next session: ask for /usage.
+**IN PROGRESS:** none
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -654,10 +654,13 @@ Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
 by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
 (visible only to scene captures) → BP_FloorProjector → RT_FloorProjection. See Docs/progress/*.png.
-**Next step:** HUMAN: one full in-headset run following the DEMO CHECKLIST below (it also covers the B3/D1/D6/D7 checks). Agent,
-while waiting / after feedback: only bug fixes and tuning from that run (feature freeze per §5). Known tuning candidates: Choir pieces
-dense on the projection (DT_PieceRules Choir CountPerSpawn 2 → 1 or SpawnEveryNSamples 2), floor projection calibration values,
-fog density. After the demo: Phase E (E1 recorded walks first).
+**Next step:** (1) HUMAN headset test tomorrow morning (DEMO CHECKLIST; demo sequence is still [Monolith, Choir]). (2) Agent, per
+the human's 2026-12-03 request to keep building entities: E3 Facet (cubist shards that only line up into one shape from one viewpoint;
+moodboard 07_cubist_shards), then E4 Murmuration (fast flock of tiny shards, granular hiss, buzzing scatter), then E5 Weaver (shy plexus
+web + threads; moodboard 01_plexus_web). Same pattern as Choir/Tendril: child of BP_EntityBase, ISM-based look in BuildLook,
+EventOnEntityBeginPlay/Tick hooks, generated voice WAV (Tools/gen_*.py), Haptic* defaults, EntityClasses map, DT_PieceRules row
+(Facet → "Shard" pieces, Murmuration → "Dust", Weaver → "Thread"; add the AddX functions to the generator like AddBranch).
+Do NOT add new entities to EntitySequence until the human says so (E6 full arc).
 **Gotchas / things that didn't work:**
 -
 **DEMO CHECKLIST (D8)**
@@ -725,6 +728,20 @@ fog density. After the demo: Phase E (E1 recorded walks first).
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-03 E2 Tendril (human asked to keep building entities before the headset test; feature freeze overridden; demo sequence
+  untouched): Entities/BP_Entity_Tendril (EntityType Tendril, Body cleared). ISM Strands (14 helix strands × 18 cylinder segments,
+  radius 6–24 cm flaring ×1.6 downward, 1.2–2.4 turns, 150 cm tall from +60, thickness 2.2 cm tapering) + Nodes (2.6 cm orbs every
+  5th segment, staggered per strand). M_StrandGlow: unlit additive, Intensity 9, WPO coil sway = (sin, cos, 0)(Time·TwistSpeed 1.2 +
+  (WorldZ − ACTOR Z)·TwistFreq 0.04) × TwistAmountCm 6. Use ActorPositionWS, because ObjectPositionWS is PER-INSTANCE on ISMs and
+  breaks strands apart. RotateAboutAxis variant failed to compile. Curious behaviour: EventOnEntityTick swings PreferredDistanceCm
+  between CuriousFarCm 230 and CuriousNearCm 60 over CuriousPeriodSec 9 (approach, then dart away). Speed 85, LureSpeedFactor 0.8,
+  hover 140. Haptics: rolling (period 1.6, on 0.8, freq 0.15, amp 0.4). Voice: Tools/gen_tendril.py → SW_TendrilSweep (220 random-
+  phase partials on the 1/16 Hz grid, Gaussian log-band sweeping 320↔2600 Hz twice per loop). Generator: NEW AddBranch (BranchSegments 4
+  curling stem segments, yaw jitter ±OffsetRadius°, pitch +10° per step, 2.5 cm node at the tip) + "Branch" case in
+  SpawnRulePieces; DT_PieceRules row Tendril (Branch, every 2, len 20–45, bend 35, dwell ×1.5). EntityClasses[Tendril] set. Tests: PIE
+  capture Docs/progress/E2_tendril_game.png (matches the reference), branches top-down E2_tendril_branches_top.png (45 trunk / 412 stem /
+  103 orb in ~15 s), demo sanity run OK (Monolith leading, no errors). GOTCHA: a freshly edited material shows GREY (default) while
+  shaders compile. Wait ~30 s before judging a capture; grey that stays grey means a compile error.
 - 2026-12-03 D8 (agent part): demo values saved: ExperienceDurationSec 180, LeadDurationSec 70 (instead of 45 so two leads fill the
   3 min; full piece stays 420/60), bAutoStart on, fake off. Full fake run, no runtime errors: START 0 → Monolith emerging 4.5 s →
   leading 15 s → HandOff + Choir emerging 85 s → leading 95 s → HandOff 165 s → "Experience complete" 180 s, generator stopped.
