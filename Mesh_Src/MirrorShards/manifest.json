@@ -1,0 +1,301 @@
+{
+ "radius": 60.0,
+ "shards": [
+  {
+   "name": "SM_MirrorShard_00",
+   "home": [
+    13.828,
+    0.064
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_01",
+   "home": [
+    25.958,
+    10.376
+   ],
+   "verts": 4
+  },
+  {
+   "name": "SM_MirrorShard_02",
+   "home": [
+    49.93,
+    18.671
+   ],
+   "verts": 7
+  },
+  {
+   "name": "SM_MirrorShard_03",
+   "home": [
+    13.559,
+    6.721
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_04",
+   "home": [
+    22.692,
+    23.709
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_05",
+   "home": [
+    16.997,
+    22.059
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_06",
+   "home": [
+    37.098,
+    38.592
+   ],
+   "verts": 7
+  },
+  {
+   "name": "SM_MirrorShard_07",
+   "home": [
+    8.444,
+    10.638
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_08",
+   "home": [
+    10.049,
+    30.51
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_09",
+   "home": [
+    3.228,
+    27.937
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_10",
+   "home": [
+    11.271,
+    51.047
+   ],
+   "verts": 7
+  },
+  {
+   "name": "SM_MirrorShard_11",
+   "home": [
+    0.195,
+    8.39
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_12",
+   "home": [
+    -10.652,
+    27.818
+   ],
+   "verts": 4
+  },
+  {
+   "name": "SM_MirrorShard_13",
+   "home": [
+    -21.617,
+    48.955
+   ],
+   "verts": 7
+  },
+  {
+   "name": "SM_MirrorShard_14",
+   "home": [
+    -4.881,
+    2.329
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_15",
+   "home": [
+    -21.779,
+    14.812
+   ],
+   "verts": 4
+  },
+  {
+   "name": "SM_MirrorShard_16",
+   "home": [
+    -43.047,
+    30.733
+   ],
+   "verts": 7
+  },
+  {
+   "name": "SM_MirrorShard_17",
+   "home": [
+    -6.678,
+    -4.916
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_18",
+   "home": [
+    -27.267,
+    -2.574
+   ],
+   "verts": 4
+  },
+  {
+   "name": "SM_MirrorShard_19",
+   "home": [
+    -52.606,
+    -0.369
+   ],
+   "verts": 7
+  },
+  {
+   "name": "SM_MirrorShard_20",
+   "home": [
+    -5.437,
+    -12.306
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_21",
+   "home": [
+    -26.161,
+    -16.3
+   ],
+   "verts": 4
+  },
+  {
+   "name": "SM_MirrorShard_22",
+   "home": [
+    -47.57,
+    -27.84
+   ],
+   "verts": 7
+  },
+  {
+   "name": "SM_MirrorShard_23",
+   "home": [
+    -1.896,
+    -13.474
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_24",
+   "home": [
+    -16.968,
+    -26.904
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_25",
+   "home": [
+    -6.701,
+    -22.532
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_26",
+   "home": [
+    -26.042,
+    -45.791
+   ],
+   "verts": 7
+  },
+  {
+   "name": "SM_MirrorShard_27",
+   "home": [
+    6.082,
+    -14.752
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_28",
+   "home": [
+    4.415,
+    -26.586
+   ],
+   "verts": 4
+  },
+  {
+   "name": "SM_MirrorShard_29",
+   "home": [
+    6.618,
+    -52.138
+   ],
+   "verts": 7
+  },
+  {
+   "name": "SM_MirrorShard_30",
+   "home": [
+    13.291,
+    -13.987
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_31",
+   "home": [
+    18.959,
+    -25.038
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_32",
+   "home": [
+    20.349,
+    -17.245
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_33",
+   "home": [
+    33.665,
+    -40.182
+   ],
+   "verts": 7
+  },
+  {
+   "name": "SM_MirrorShard_34",
+   "home": [
+    14.829,
+    -8.541
+   ],
+   "verts": 3
+  },
+  {
+   "name": "SM_MirrorShard_35",
+   "home": [
+    26.209,
+    -7.364
+   ],
+   "verts": 4
+  },
+  {
+   "name": "SM_MirrorShard_36",
+   "home": [
+    50.334,
+    -12.416
+   ],
+   "verts": 7
+  }
+ ]
+}

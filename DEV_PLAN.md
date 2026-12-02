@@ -727,6 +727,18 @@ Do NOT add new entities to EntitySequence until the human says so (E6 full arc).
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-03 E3 Facet REWORK (human: "should look like shards of glass from a broken mirror, not flat long rectangles"):
+  Tools/gen_mirror_shards.py shatters a round mirror (R 60 cm: impact point, 11 radial cracks, 2 jagged ring cracks on a SHARED
+  jittered lattice so pieces tile exactly, some quads split into slivers) → 37 OBJs (each centred, flat, material groups Face/Edge;
+  NO `g` lines or Interchange splits each OBJ into separate Face/Edge meshes) + manifest.json (home centroids) in Mesh_Src/MirrorShards
+  → imported to /Game/Sculpt/Entities/Meshes/MirrorShards/SM_MirrorShard_00..36 (Interchange flips OBJ Y, so homes use −y). Materials
+  M_MirrorFace (additive two-sided glass: FacetColor × (FaceBase 0.05 + Fresnel³ × GlintStrength 1.4)) and M_MirrorEdge (bright outline,
+  EdgeIntensity 6), both × MPC FacetPresence × FacetGlow (new MPC_Experience params, so 1 write/tick, not 74 MIDs). Assign mesh
+  materials with `StaticMesh.set_material(i, m)` (editing static_materials structs edits copies!). BP_Entity_Facet: ShardMeshes /
+  ShardHomes arrays on the CDO; OnEntityBeginPlay spawns one StaticMeshComponent per shard (Game|AddComponentbyClass + cast) with random
+  depth/phase; PlaceMirror(Align, Time, Yaw) each tick: local (depth, home.y·k, −home.x·k) rotated by yaw toward the room centre,
+  rotation = Combine(Combine(pitch −90, tumble), yaw), scale k. Old bar shards/PlaceShards removed. Result:
+  Docs/progress/E3_facet_mirror_aligned_vs_side.png (aligned = cracked round mirror; side = scattered fragments).
 - 2026-12-03 E3 Facet: Entities/BP_Entity_Facet (EntityType Facet, Body cleared). 40 shards (ISM "Shards", flattened cubes with
   M_EdgeGlow additive, FaceFill 0.08, Facet colour) forming a solved BURST in the local YZ plane (angle i·360/N ±10°, radius
   BurstInner 6 + len/2, length 25–85, width 3–11, thick 0.6). ANAMORPHIC: each shard is pushed along local +X by a fixed random

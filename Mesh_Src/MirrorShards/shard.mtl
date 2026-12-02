@@ -1,0 +1,4 @@
+newmtl Face
+Kd 0.8 0.9 1.0
+newmtl Edge
+Kd 1 1 1
