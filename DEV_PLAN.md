@@ -638,14 +638,14 @@ checklist into a show-run checklist.
 - [x] C1  - [x] C2  - [x] C3
 - [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [x] D4  - [x] D5  - [x] D6 (Monolith; [HUMAN] SubPack check pending)  - [x] D7 ([HUMAN] feel check pending)  - [~] D8 (agent run passed; [HUMAN] in-headset run pending)
 - ---- demo cut line ----
-- [ ] E1  - [x] E2  - [x] E3  - [ ] E4  - [x] E5 (lean)  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
+- [ ] E1  - [x] E2  - [x] E3  - [x] E4 (lean)  - [x] E5 (lean)  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
 
 ---
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** 85% used → lean E4 Murmuration (1 S/M) then wrap up.
-**IN PROGRESS:** E4 Murmuration (lean): M_FlockShard (WPO Lissajous attractor with per-instance lag), BP_Entity_Murmuration (900-shard ISM), SW_MurmurHiss, buzz haptics, Murmuration DT row (tiny Orbs as dust).
+**Session budget:** session ended ~90% used. Next session: ask for /usage.
+**IN PROGRESS:** none
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -654,12 +654,10 @@ Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
 by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
 (visible only to scene captures) → BP_FloorProjector → RT_FloorProjection. See Docs/progress/*.png.
-**Next step:** (1) HUMAN headset test (DEMO CHECKLIST; demo sequence still [Monolith, Choir], 180 s / lead 70). (2) E4 Murmuration
-(the last entity): thousands of tiny white shards flocking FAST so the participant can't keep up (changes walking pace); granular
-hiss voice; scattered buzz haptics; "Dust" sculpture pieces. Lean approach without Niagara: one ISM of ~600–1000 tiny shards
-whose positions follow a moving attractor + curl-like noise, evaluated in the material via WPO (per-instance random from
-PerInstanceRandom / instance ID + Time), so no per-tick BP loop. The actor itself moves fast (MoveSpeed ~150, low
-PreferredDistance, no waiting). Then E6 full director arc (sequence of all entities, human decides order).
+**Next step:** (1) HUMAN headset test (DEMO CHECKLIST; demo sequence still [Monolith, Choir], 180 s / lead 70). (2) All six
+entities exist (Monolith, Choir, Tendril, Facet, Weaver, Murmuration) and are in EntityClasses. E6 full director arc: the human picks
+the order and timings, then set EntitySequence (and ExperienceDurationSec/LeadDurationSec), consider overlaps and a quiet ending, and
+add operator keys (skip entity, end). Then tuning from headset feedback (E8 look-dev: projection linework/plexus, fog, densities).
 **Gotchas / things that didn't work:**
 -
 **DEMO CHECKLIST (D8)**
@@ -727,6 +725,15 @@ PreferredDistance, no waiting). Then E6 full director arc (sequence of all entit
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-03 E4 Murmuration (lean, GPU): Entities/BP_Entity_Murmuration (EntityType Murmuration, Body cleared). ISM "Flock": 1100
+  tiny flattened cubes (1.8 cm) in a 14 cm ball (BuildLook), bounds_scale 40 (WPO moves them ~1.3 m). M_FlockShard (unlit masked,
+  two-sided, Intensity 9): WPO = Lissajous attractor (sin t, sin(1.37t+1.3), 0.45 sin(0.83t+0.7)) × FlockAmpCm 130 with
+  t = Time × FlockSpeed 0.6 − PerInstanceRandom × FlockLag 0.8, + per-instance jitter 4 cm. Each shard trails the path by its
+  own lag, so the flock folds as a ribbon (lag 2.2 looked like a uniform box). Zero per-tick BP cost. Fast and never waits: speed 160,
+  PreferredDistance 400 (MoveStep never waits inside the room), Lure 1.0, hover 190; buzz haptics (0.23 s / 0.06 s, freq 1.0, amp
+  0.3). Voice Tools/gen_murmur.py → SW_MurmurHiss (900 high-frequency grains, 2 density swells/loop, airy bed). Pieces: DT row
+  Murmuration = tiny Orbs (0.8–1.8 cm, ×4 per sample, no stems), i.e. dust clouds, no generator change. EntityClasses[Murmuration] set.
+  Capture: Docs/progress/E4_murmuration.png. Demo sequence untouched; generator not modified (no sanity re-run needed).
 - 2026-12-03 E5 Weaver (lean): Entities/BP_Entity_Weaver (EntityType Weaver, Body cleared). "Web" SceneComponent (spins
   SpinDegPerSec 4) with ISMs Lines (cylinders, M_GlowSolid Intensity 4) + Points (1.6 cm spheres). BuildLook: ClusterCount 3 clusters
   (centres within ClusterSpreadCm 75), 18 points each within ClusterRadiusCm 38; a line between EVERY pair closer than MaxLinkCm 42
