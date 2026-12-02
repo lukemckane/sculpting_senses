@@ -9,7 +9,7 @@
 
 ## 0. The project in one paragraph
 
-A participant wearing a Quest headset (Air Link to this PC, run with **VR Preview in the editor**)
+A participant wearing a Quest headset (Quest Link **cable, tethered** to this PC; Air Link only later if wanted; run with **VR Preview in the editor**)
 walks a dark, foggy, seemingly endless space. Abstract geometric **entities** with personalities
 (Monolith, Choir, Tendril, Weaver, Facet, Murmuration) appear, lure and lead them around, using
 dim light, spatialized sound and controller haptics. (A SubPack bass backpack is fed from the
@@ -271,7 +271,7 @@ Format: **ID: title** [size] → tasks → *Acceptance*.
 - *Acceptance:* PIE (non-VR) spawns the pawn at center without errors.
 
 **B3: `[HUMAN]` First headset test** [S for agent]
-- Write precise instructions for the human: Air Link connected, VR Preview, walk the 15×15 area.
+- Write precise instructions for the human: Link cable connected, VR Preview, walk the 15×15 area.
 - Ask them to report: (1) framerate feel / `stat unit` if possible, (2) visible **banding** in
   the fog, (3) **tracking stability in the dark room**, (4) whether the floor is at the right height.
 - Record answers in §9. If banding is bad → raise grain, add dither, lower fog contrast. If perf
@@ -393,7 +393,7 @@ Format: **ID: title** [size] → tasks → *Acceptance*.
 **D8: Demo run-through** [M]
 - Set demo values: ExperienceDurationSec 180–240, LeadDurationSec 45.
 - Fake-participant full run: no errors in log; capture the final projection PNG to `Saved/Demo/`.
-- Write a **Demo Checklist** into §9: launch order (Air Link → editor → open L_Experience →
+- Write a **Demo Checklist** into §9: launch order (Link cable → editor → open L_Experience →
   spectator/projector window → VR Preview → press R to start), what to say, how to reset between
   people, fallbacks (no projector → show the RT on a laptop screen; fog perf issue → toggle).
 - **`[HUMAN]`**: one full in-headset run.
@@ -551,7 +551,9 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L (re-checked before B1: 28% used, still >60% left)
-**IN PROGRESS:** none
+**IN PROGRESS:** C1. Plan: BP_TraceRecorder vars + OnSample(S_TraceSample) dispatcher, settings TraceRingBufferSize/
+bLogSamples, BeginPlay (find PlaySpace, source = camera manager or actor tagged FakeParticipant, looping timer) +
+TakeSample(); LeadEntity/GazeEntity are vars set by Director/entities later. Test: PIE desktop log ~10 samples/s.
 **Last session summary:** A1, A3, A4 done. The MCP had no Python/console/Niagara/MetaSound tools, so I added the
 SculptAgentTools Python toolset (Content/Python/init_unreal.py) → full editor Python via run_python. MCP tool search is
 now OFF (all tools native). The human made the 2 enums + 2 structs by hand. Render settings set for VR.
@@ -564,7 +566,7 @@ now OFF (all tools native). The human made the 2 enums + 2 structs by hand. Rend
   RunConsole / RunPython functions. Done, but tools only register if tool search is off (see §7).
 **`[HUMAN]` actions waiting:**
 - **B3 first headset test** (about 10 min, whenever convenient):
-  1. Quest on, Air Link connected (Quest menu → Quick Settings → Quest Link → Launch). Clear the 15×15 ft area.
+  1. Quest on, Link CABLE connected (Quest menu → Quick Settings → Quest Link → Launch, cable mode). Clear the 15×15 ft area.
      Stand in its CENTER facing the direction you want as "forward" (+X), then recenter (hold the Oculus/Meta button).
   2. Editor: L_Experience should open on startup (it's now the startup map). Press Ctrl+R in the level viewport to turn
      Realtime OFF. Play dropdown (⋮ next to ▶) → **VR Preview**.
