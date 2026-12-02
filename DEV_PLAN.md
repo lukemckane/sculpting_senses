@@ -562,7 +562,8 @@ checklist into a show-run checklist.
 
 **Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L (re-checked before B1: 28% used, still >60% left)
 **IN PROGRESS:** none
-**Last session summary:** A1, A3, A4 done. The MCP had no Python/console/Niagara/MetaSound tools, so I added the
+**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1 done and pushed (budget of 4 M used; usage was 37% at C1 start).
+Headset tests use a TETHERED Link cable (no Air Link for now). Earlier in the session: A1, A3, A4 done. The MCP had no Python/console/Niagara/MetaSound tools, so I added the
 SculptAgentTools Python toolset (Content/Python/init_unreal.py) → full editor Python via run_python. MCP tool search is
 now OFF (all tools native). The human made the 2 enums + 2 structs by hand. Render settings set for VR.
 **Next step:** C2: BP_FakeParticipant (Dev/). Actor with Tag "FakeParticipant", random walk in GetInsetBounds,
