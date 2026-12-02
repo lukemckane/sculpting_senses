@@ -467,6 +467,14 @@ checklist into a show-run checklist.
   ModelContextProtocolEditorToolLibrary(-Blueprint), and pops a modal "Cannot create a blueprint
   based on class" dialog in the editor. **Never retry those via MCP.** A custom MCP tool library
   (for console/Python) would have to be made by hand in the Content Browser.
+  **Done:** the human made `/Game/Sculpt/Dev/Editor/BPT_AgentTools` (Content Browser → Add → *MCP Editor
+  Tool Library*). I added `RunConsole(Command)→Result` (Execute Console Command) and
+  `RunPython(Code)→Output,bSuccess` (ExecutePythonCommand(Advanced), mode ExecuteFile, scope
+  Public, joins the LogOutput lines). Public BP functions auto-register as MCP tools **only on
+  editor start** (`bAutoRegisterTools`), so restart the editor after adding or renaming functions.
+  Its function graphs can be rewritten via `write_graph_dsl` on `.../BPT_AgentTools.BPT_AgentTools:<FuncName>`.
+  Node-type gotchas: `EditorScripting|LevelUtility|GetEditorWorld` needs a subsystem target (don't use it);
+  `ExecuteConsoleCommand` with no world context works.
 - Console commands: no MCP tool. Fallback: set engine/project settings via ObjectTools on CDOs
   (e.g. `/Script/Engine.Default__RendererSettings`), or a dev actor that calls Execute Console
   Command on BeginPlay during PIE.
