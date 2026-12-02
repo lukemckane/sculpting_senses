@@ -638,14 +638,14 @@ checklist into a show-run checklist.
 - [x] C1  - [x] C2  - [x] C3
 - [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [x] D4  - [x] D5  - [x] D6 (Monolith; [HUMAN] SubPack check pending)  - [x] D7 ([HUMAN] feel check pending)  - [~] D8 (agent run passed; [HUMAN] in-headset run pending)
 - ---- demo cut line ----
-- [ ] E1  - [x] E2  - [x] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
+- [ ] E1  - [x] E2  - [x] E3  - [ ] E4  - [x] E5 (lean)  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
 
 ---
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** 79% used (21% left) → 1 M (lean E5 Weaver) then wrap up.
-**IN PROGRESS:** E5 Weaver (lean): plexus clusters (points + nearest-neighbour lines, ISM) + anchor threads, slow spin, shy via recorder dwell (near when still, far when moving), SW_WeaverPlucks, Thread pieces.
+**Session budget:** session ended ~85%+ used. Next session: ask for /usage.
+**IN PROGRESS:** none
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -654,12 +654,12 @@ Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
 by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
 (visible only to scene captures) → BP_FloorProjector → RT_FloorProjection. See Docs/progress/*.png.
-**Next step:** (1) HUMAN headset test tomorrow morning (DEMO CHECKLIST; demo sequence is still [Monolith, Choir]). (2) Agent, per
-the human's 2026-12-03 request to keep building entities: E4 Murmuration (fast flock of tiny shards, granular hiss, buzzing scatter), then E5 Weaver (shy plexus
-web + threads; moodboard 01_plexus_web). Same pattern as Choir/Tendril: child of BP_EntityBase, ISM-based look in BuildLook,
-EventOnEntityBeginPlay/Tick hooks, generated voice WAV (Tools/gen_*.py), Haptic* defaults, EntityClasses map, DT_PieceRules row
-(Facet → "Shard" pieces, Murmuration → "Dust", Weaver → "Thread"; add the AddX functions to the generator like AddBranch).
-Do NOT add new entities to EntitySequence until the human says so (E6 full arc).
+**Next step:** (1) HUMAN headset test (DEMO CHECKLIST; demo sequence still [Monolith, Choir], 180 s / lead 70). (2) E4 Murmuration
+(the last entity): thousands of tiny white shards flocking FAST so the participant can't keep up (changes walking pace); granular
+hiss voice; scattered buzz haptics; "Dust" sculpture pieces. Lean approach without Niagara: one ISM of ~600–1000 tiny shards
+whose positions follow a moving attractor + curl-like noise, evaluated in the material via WPO (per-instance random from
+PerInstanceRandom / instance ID + Time), so no per-tick BP loop. The actor itself moves fast (MoveSpeed ~150, low
+PreferredDistance, no waiting). Then E6 full director arc (sequence of all entities, human decides order).
 **Gotchas / things that didn't work:**
 -
 **DEMO CHECKLIST (D8)**
@@ -727,6 +727,16 @@ Do NOT add new entities to EntitySequence until the human says so (E6 full arc).
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-03 E5 Weaver (lean): Entities/BP_Entity_Weaver (EntityType Weaver, Body cleared). "Web" SceneComponent (spins
+  SpinDegPerSec 4) with ISMs Lines (cylinders, M_GlowSolid Intensity 4) + Points (1.6 cm spheres). BuildLook: ClusterCount 3 clusters
+  (centres within ClusterSpreadCm 75), 18 points each within ClusterRadiusCm 38; a line between EVERY pair closer than MaxLinkCm 42
+  (plexus); AnchorCount 6 long anchor threads (180–380 cm) from random points into the dark. Shy: EventOnEntityTick reads the
+  recorder's LastSample.bDwelling → PreferredDistanceCm = ShyNearCm 90 when the participant stands still, ShyFarCm 260 when moving.
+  Speed 40, Lure 0.5, hover 165; haptics single soft ticks (2.3 s / 0.02 s, freq 0.7, amp 0.3). Voice Tools/gen_weaver.py →
+  SW_WeaverPlucks (8 sparse plucked notes, D minor pentatonic, wrap-around). Generator: NEW AddThread (segment on ISM_Stem from the
+  current point to a random earlier trunk instance if its distance is within ScaleMin–ScaleMax×Mul) + "Thread" case; DT row Weaver
+  (Thread, every 3, 20–160 cm, dwell ×2). GetInstanceTransform outputs bind as (xf ok). EntityClasses[Weaver]. Test:
+  Docs/progress/E5_weaver_and_threads.png (web + anchors; threads on the projection), shy 90↔260 verified, demo sanity OK.
 - 2026-12-03 E3 Facet REWORK (human: "should look like shards of glass from a broken mirror, not flat long rectangles"):
   Tools/gen_mirror_shards.py shatters a round mirror (R 60 cm: impact point, 11 radial cracks, 2 jagged ring cracks on a SHARED
   jittered lattice so pieces tile exactly, some quads split into slivers) → 37 OBJs (each centred, flat, material groups Face/Edge;
