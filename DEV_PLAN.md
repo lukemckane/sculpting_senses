@@ -645,7 +645,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** 36% used (64% left) → up to 4 M / 2 L. Plan: D4 Choir, D8 demo run-through.
-**IN PROGRESS:** none
+**IN PROGRESS:** D8: demo values (Duration 180, Lead 70), full fake run, final PNG to Saved/Demo, Demo Checklist in §9.
 **Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1–C3, D1–D7 done and pushed. The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
