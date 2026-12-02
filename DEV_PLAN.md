@@ -489,10 +489,14 @@ checklist into a show-run checklist.
   r.Shadow.Virtual.Enable=0, r.RayTracing=False. Left as is: Substrate=True, auto-exposure default off,
   mesh distance fields on. Takes effect after an editor restart (shader recompile).
   Human note: turn off "Realtime" in the level viewports (viewport ☰ menu → Realtime, or Ctrl+R) while running VR Preview.
-- Blueprint tool libraries are NOT registered while the MCP's "Enable Tool Search" is on (log shows only
-  "registered 3 meta-tools"; call_tool → "Toolset 'BPT_AgentTools' not found"). Trying: turn tool search off
-  (Editor Preferences → Plugins → Model Context Protocol), restart. If that fails too, fallback = a dev actor
-  that runs ExecutePythonCommand on BeginPlay in PIE and writes output to Saved/.
+- Blueprint MCP tool libraries (BPT_AgentTools) never get registered, with tool search on or off, and
+  loading the asset doesn't help either. **Working approach:** the built-in toolsets are Python `unreal.ToolsetDefinition`
+  subclasses registered from a plugin `init_unreal.py`
+  (Engine/Plugins/Experimental/Toolsets/EditorToolset/Content/Python). I did the same in
+  `Content/Python/init_unreal.py` → toolset **SculptAgentTools** with `run_python(code)` (exec, returns
+  stdout + traceback) and `run_console(command)`. Loads on editor start, so restart after editing it.
+  BPT_AgentTools is now unused. Tool search is currently OFF, so every tool is native
+  (`mcp__unreal-mcp__<toolset>_<tool>`), loaded via ToolSearch.
 - Other gotchas:
   - D: drive doesn't record file ownership → git needed `git config --global --add safe.directory D:/multisensory_vr/Final_Project/Sculpting_Senses`.
   - Unreal MCP server: `.mcp.json` → `unreal-mcp` at http://127.0.0.1:8000/mcp (copied from D:/multisensory_vr/UE_MCP_setup). Editor must be open with the plugin loaded; Claude Code must be restarted to pick up tools.
