@@ -593,7 +593,7 @@ checklist into a show-run checklist.
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
 - [x] B1  - [x] B2  - [ ] B3 [HUMAN]
 - [x] C1  - [x] C2  - [x] C3
-- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
+- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [~] D3 (D3a done)  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
 - ---- demo cut line ----
 - [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
 
@@ -601,19 +601,19 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** 88% used (12% left) → 1 small step (D3a) then wrap up.
-**IN PROGRESS:** D3a: M_EdgeGlow + Entities/BP_Entity_Monolith (child of EntityBase, ISM stacked blocks built in BuildLook, edge glow color/presence).
-**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2 done and pushed. The MCP has no Python/console/
+**Session budget:** session ended at ~90% used. Next session: ask for /usage, set the budget from §2.1 (likely a new period).
+**IN PROGRESS:** none
+**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2, D3a done and pushed. The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
 by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
 (visible only to scene captures) → BP_FloorProjector → RT_FloorProjection. See Docs/progress/*.png.
-**Next step:** D3 Monolith look (L; split it if the budget is low): Entities/BP_Entity_Monolith child of BP_EntityBase.
-Construction stacks 5–7 boxes (RandomStream sizes, yaw 0/90), M_EdgeGlow (emissive near UV 0/1, color = EntityColors[Monolith]
-× Presence via a dynamic material instance), inner light slit. Hide the base grey Body in the child. Personality: slow, long waits.
-Niagara satellites need run_python NiagaraSystemFactoryNew/emitter APIs (untested), so do them last or defer. Then D5 Director
-(spawn sequence, set State/LeadEntity on the recorder, set the fake participant's LeadTarget). Entity state API so far: set the
-`State` var, then call BroadcastState(); Emerging→Luring and Fading→Dormant happen automatically in UpdatePresence.
+**Next step:** D3b (finish Monolith): (1) presence → material: in BP_Entity_Monolith BeginPlay, CreateDynamicMaterialInstance on
+Blocks (M_EdgeGlow), set Color from Settings.EntityColors[Monolith] (Map Find), plus a looping timer (~0.05 s) setting the scalar
+"Presence" from the Presence var (the child can't easily extend the parent Tick via DSL). (2) Hide the inherited grey Body (it sits
+inside the stack; e.g. a timer that hides it, or give the base a bShowBody var). (3) Inner light slit: a thin emissive plane (unlit
+material, brighter). (4) Optional point light for fog glow. (5) Niagara satellites (NS_MonolithSatellites) via run_python
+NiagaraSystemFactoryNew. Untested, so do it last or defer. Then D5 Director.
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -650,6 +650,12 @@ Niagara satellites need run_python NiagaraSystemFactoryNew/emitter APIs (unteste
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-02 D3a: Entities/Materials/M_EdgeGlow (lit dark BodyColor, emissive = Color × saturate(1 − min-edge-UV/EdgeWidth)
+  × Presence × Intensity 6) + Entities/BP_Entity_Monolith (child of BP_EntityBase; EntityType Monolith; MoveSpeed 30, Hover 120,
+  PreferredDistance 170, WaitPatience 15, LureSpeedFactor 0.25). ISM "Blocks" (cube, M_EdgeGlow) built in BuildLook() (wired
+  from the construction script): 5–7 blocks stacked from the floor (W/D 40–85, H 25–55 cm, jitter ±8, yaw 0/90, LookStream seed
+  +10). Look params are instance-editable (category Look). Editor capture: Docs/progress/D3a_monolith.png.
+  Gotcha: vars added with add_member_variable start at 0. Set CDO defaults right after adding (done for all others before).
 - 2026-12-02 D2b: BP_EntityBase finished. UpdatePresence (Emerging ramps Presence 0→1 over EntityFadeInSec → auto State=Luring
   + BroadcastState; Fading 1→0 over EntityFadeOutSec → Dormant; Body hidden at 0), LureStep (drift at MoveSpeed×LureSpeedFactor
   0.35 to PreferredDistance from the participant, clamped), IsLookedAt (camera forward · dir ≥ cos GazeConeDeg), UpdateGaze →
