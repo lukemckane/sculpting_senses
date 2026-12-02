@@ -561,7 +561,8 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L (re-checked before B1: 28% used, still >60% left)
-**IN PROGRESS:** none
+**IN PROGRESS:** C2. Plan: Dev/BP_FakeParticipant (tag FakeParticipant), Tick random walk with RandomStream, pauses,
+bounce from inset edge, optional LeadTarget pull, debug trail; settings Fake*. New budget round: 39% used → up to 4 M / 2 L.
 **Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1 done and pushed (budget of 4 M used; usage was 37% at C1 start).
 Headset tests use a TETHERED Link cable (no Air Link for now). Earlier in the session: A1, A3, A4 done. The MCP had no Python/console/Niagara/MetaSound tools, so I added the
 SculptAgentTools Python toolset (Content/Python/init_unreal.py) → full editor Python via run_python. MCP tool search is
