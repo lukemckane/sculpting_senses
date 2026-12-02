@@ -196,8 +196,11 @@ Single source of truth. Initial values:
 | LeadDurationSec | 60 | per entity before handoff (demo: 45) |
 | EntitySequence | [Monolith, Choir] | demo order; full later |
 | MaxSculptureInstances | 6000 | hard cap across all piece types |
-| bUseVolumetricFog | true | toggle for perf testing |
-| FogDensity | 0.04 | tune in headset |
+| bUseVolumetricFog | false | volumetric fog needs lights; with emissive-only scenes it only darkens (see §7) |
+| FogDensity | 6.0 | thick haze (headset test #2: 0.04 was invisible) |
+| FogColor | (0.16, 0.18, 0.24) | inscattering = brightness of the haze |
+| FogHeightFalloff | 2.5 | mist pools low and thins overhead |
+| FogDomeRadiusCm | 1500 | black unlit dome (M_FogDome) so the sky has a surface for fog |
 | ProjectionRTSize | 2048 | |
 | ProjectionOffsetCm / ProjectionYawDeg / ProjectionScale | (0,0) / 0 / 1.0 | projector calibration |
 | bUseFakeParticipant | false | dev: drive the system without a headset |
@@ -553,6 +556,10 @@ checklist into a show-run checklist.
     editor with `actor.call_method('FnName', (args,))`.
   - (B1) ExponentialHeightFogComponent props in 5.8: `fog_inscattering_luminance` (setter node still
     SetFogInscatteringColor), `enable_volumetric_fog`.
+  - (FOG) Height fog only shows on SURFACES: the empty black sky receives none, so BP_PlaySpace has a FogDome (Sphere, M_FogDome:
+    unlit black two-sided, no collision, scale = radius/50) to catch it. Volumetric fog REPLACES the height-fog inscattering
+    within its range and only scatters light from LIGHTS, so in this emissive-only scene it just darkens: keep it off. Additive
+    entity materials are barely fogged, so entities glow through the haze. The floor projection capture stays clean (show-only).
   - (B1) New empty level without a save prompt: `EditorLoadingAndSavingUtils.new_blank_map(False)` then `save_map`.
   - (C1) Calling your own BP function from DSL: `(CallFunction|Fn :Param value)`. Use keyword args, because the first positional
     arg is `self`. Dispatcher call: `(Default|CallOnSample :Sample s)`. Bool member var setter drops the b:
@@ -653,7 +660,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none
+**IN PROGRESS:** none. Fog thickened after headset test #2; next: human audio rerun (headphones, no SubPack).
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -733,6 +740,23 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-02 HEADSET TEST #2 (human, laptop, Link cable, room NOT dark, no SubPack, no projector). Log: full run clean (emerge 4.7 s,
+  lead 7.7 s, Choir 78/81 s, complete 180 s), PlaySpace rebuilt OK. Human feedback:
+  1. Floor + boundary good, BUT the Quest Guardian border kept appearing → later: enlarge the Guardian / use a stationary or passthrough-
+     off setup; possibly shrink SafetyMarginCm logic or SpaceWidth to fit inside the Guardian. (TODO)
+  2. Fog invisible → make much thicker for ambiance (DONE now: see FOG entry).
+  3. Tracking smooth (room was lit); some frame hiccups, likely the laptop. Re-check perf on the show PC.
+  4. Spectator/mirror showed the painting on the laptop, BUT stretched to the window's aspect in real time (the exported RT is square
+     and correct). TODO: keep the square aspect (spectator mode/letterbox, or a square projector window / EUW fallback).
+  5. SubPack not connected: untested.
+  6. Controller haptics NOT felt, although the log shows the "[Sculpt] dwell pulse" calls. Suspect SetHapticsByValue isn't honoured
+     through OpenXR in VR Preview; try PlayHapticEffect with a HapticFeedbackEffect_Curve/Buffer asset (TODO, BUG).
+  7. Entity behaviour feels robotic/unsophisticated. Expected; behaviour/movement design to be discussed and refined later.
+  FOG (done 2026-12-02, agent): tried 12 variants in PIE (Saved/Agent/fog_*.png). Final values: density 6, colour (0.16,0.18,0.24),
+     height falloff 2.5, volumetric OFF (also cheaper on the laptop), new BP_PlaySpace FogDome 15 m + BuildAtmosphere() called on
+     BeginPlay. New DA-only settings FogHeightFalloff, FogDomeRadiusCm (CDO stays 0). Docs/progress/Fog_v2.png. Projection unaffected.
+  8. FUTURE DISCUSSION: how participant behaviour maps onto the construction of the sculpture (currently: floor pos → XY, time →
+     height, lead/gaze entity → piece kind, dwell → bigger/more). Revisit with the human before E8.
 - 2026-12-02 HEADSET TEST #1 (human, VR Preview via Link, 15:43): full piece ran, per the log: START → Monolith emerging 4.7 s → leading
   9.5 s → HandOff/Choir 79.5 s → leading 86 s → complete 180 s; spectator mode accepted (SetSpectatorScreenMode(6)); 10 dwell taps;
   no BP errors; 10-bit swapchain unsupported → 8 bpc (relevant to fog banding). BUT the PlaySpace floor/edges had ZERO scale and fog
