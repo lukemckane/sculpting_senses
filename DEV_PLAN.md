@@ -608,7 +608,7 @@ checklist into a show-run checklist.
   (harmless). Scene capture show-only: `Rendering|SceneCapture|ClearShowOnlyComponents` / `ShowOnlyComponent :self c
   :InComponent comp`. SceneCapture2D's component getter is `Variables|DecalActor|GetCaptureComponent2D` (odd category).
   `Rendering|ResizeRenderTarget2D`, `Class|SceneCaptureComponent2D|SetOrthoWidth`, `Actor|GetComponentsByClass`.
-- Spatialization method used:
+- Spatialization method used: engine default (panning, SPATIALIZATION_DEFAULT) via ATT_Entity (sphere 50 cm, falloff 750, natural model). No HRTF plugin installed; revisit in E7/E8 if binaural is wanted.
 - Project rendering settings chosen (A3, Config/DefaultEngine.ini): OpenXR (+EyeTracker, HandTracking)
   plugins enabled; r.ForwardShading=True; vr.InstancedStereo=True; r.AntiAliasingMethod=3 (MSAA; switch
   to 4/TSR only if emissive edges shimmer badly in the headset); r.MobileHDR irrelevant (PC). Turned OFF:
@@ -636,7 +636,7 @@ checklist into a show-run checklist.
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
 - [x] B1  - [x] B2  - [ ] B3 [HUMAN]
 - [x] C1  - [x] C2  - [x] C3
-- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [ ] D4  - [x] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
+- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [ ] D4  - [x] D5  - [x] D6 (Monolith; [HUMAN] SubPack check pending)  - [ ] D7  - [ ] D8 [HUMAN]
 - ---- demo cut line ----
 - [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
 
@@ -645,17 +645,18 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** usage reset; 12% used (88% left) → up to 4 M or 2 L.
-**IN PROGRESS:** D6 Sound: synthesized seamless drone WAV (Tools/gen_drone.py → Content/Sculpt/Audio/SW_MonolithDrone), ATT_Entity, AudioComponent on Monolith driven by Presence/Proximity/Leading. (Budget: 2 of 4 M used.)
-**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2, D3, D5 done and pushed (D4 Choir not yet). The MCP has no Python/console/
+**IN PROGRESS:** none
+**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2, D3, D5, D6 done and pushed (D4 Choir, D7 haptics not yet). The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
 by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
 (visible only to scene captures) → BP_FloorProjector → RT_FloorProjection. See Docs/progress/*.png.
-**Next step:** D6 Sound (MetaSounds via run_python: MetaSoundBuilderSubsystem / MetaSoundSourceBuilder, untested, so spike first;
-fallback = procedural SoundCue/Synth assets). MS_Monolith: low drone ~45–55 Hz + filtered saw an octave+fifth up, slow amplitude
-pulses, inputs Presence/Proximity/bLeading. ATT_Entity attenuation (50 → 800 cm, from settings). AudioComponent on entities driven in
-OnEntityTick. Then D4 Choir (cut-able) and D7 haptics, then D8 demo run-through. The full demo loop already runs with the Monolith
-alone (Director → emerge/lure/lead → sculpture → projection).
+**Next step:** D4 Choir (cut-able, but the human wants it): Entities/BP_Entity_Choir (child of BP_EntityBase), with NO Niagara needed:
+ISM cloud of small solid warm orbs (M_GlowSolid, EntityColors[Choir]) + a few large orbs with an edge-only Fresnel rim (new
+M_FresnelRim: unlit additive, emissive = Color × Fresnel^k × Presence) + tiny dust specks; bobbing via OnEntityTick (sin of time
+on the component Z) and a slow drift; personality: playful, quick small moves, orbit near the participant (PreferredDistance ~110).
+Map EntityClasses[Choir], add DT_PieceRules already has Choir. Voice: synth a soft detuned vocal-ish pad + random plinks as a WAV
+(Tools/gen_*.py like gen_drone.py) → SW_ChoirPad on its Voice. Then D7 haptics, then D8.
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -692,6 +693,16 @@ alone (Director → emerge/lure/lead → sculpture → projection).
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-03 D6: Monolith sound. Tools/gen_drone.py (numpy, offline) → Audio_Src/SW_MonolithDrone.wav (16 s seamless loop: 50/50.25 Hz
+  sub beating + band-limited 150 Hz saw (octave+fifth, 7 harmonics, 1/k^1.6 roll-off), 0.25 Hz pulses, −3 dBFS) → imported as
+  /Game/Sculpt/Audio/SW_MonolithDrone (looping) + ATT_Entity. Instead of a MetaSound: a pre-rendered loop driven by an AudioComponent
+  is reliable now and keeps the Presence/Proximity/Leading inputs. MetaSound or the AI stems (E7) can replace it later.
+  BP_EntityBase got a "Voice" AudioComponent (ATT_Entity, auto-activate, volume 0) + UpdateVoice(Dt) in Tick: Proximity = 1 −
+  dist/EntityProximityRangeCm (400); volume = Presence × (VoiceIdleLevel 0.7 → 1 by proximity) × (VoiceLeadingBoost 1.2 if Leading);
+  logs once per second when bLogSamples. Children set Voice.sound (Monolith → SW_MonolithDrone, via SubobjectDataSubsystem on the
+  child's Voice_GEN_VARIABLE). PIE log: vol 0.81 @ 257 cm → 0.87 @ 170 cm → 1.13 when Leading @ 80 cm. Node id gotcha: use
+  `Class|AudioComponent|SetVolumeMultiplier :VolumeMultiplier` (the `Audio|Components|Audio|` one targets SynthComponent).
+  [HUMAN] D6 check (in the headset + SubPack): is the Monolith felt in the chest, and does it get louder as you approach?
 - 2026-12-03 D5: Director/BP_ExperienceDirector (placed in L_Experience). Phases: 0 idle → (bAutoStart, first Tick) StartExperience
   (destroy entities, ResetSculpture, generator Running, recorder StartTime=now + LeadEntity None, Phase 1) → after StartDarknessSec
   SpawnNext (class from Settings.EntityClasses[type], at an inset-clamped point EntitySpawnDistanceCm from the participant, State
