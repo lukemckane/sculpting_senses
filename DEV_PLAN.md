@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none. Multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
+**IN PROGRESS:** none. EUW_FloorView window built (no alignment in it yet, see FLOOR VIEW WINDOW). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -917,6 +917,14 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      and branches back). Same materials as the projection (concrete, bubbles); a white "clay" look like the concept render
      would need its own material set (not done). Cost: one more scene capture every frame. Captures:
      Docs/progress/SideView_live.png, SideView_window.png.
+  FLOOR VIEW WINDOW (2026-12-02, human: wants the floor projection in a dockable window that stays open between runs, like
+     the side view). Projection/EUW_FloorView (black Border > ScaleBox ScaleToFit > Image with M_FloorProjectionUI, a UI
+     material sampling RT_FloorProjection, brush 2048²). Built by Tools/build_floor_view.py. Open: right-click > Run Editor
+     Utility Widget, drag the tab to the projector display, maximise. NOT DONE: alignment inside the widget. The C-key
+     alignment (CalibCenter/CalibSize, save slot ProjectorCalibration) still only lays out the VR mirror window; the widget
+     shows the whole square RT fitted to the window. Next step if wanted: widget reads the save slot, places the Image in a
+     CanvasPanel slot from it, and handles drag/wheel/arrows itself (OnMouseButtonDown/Move/Wheel, OnKeyDown overrides).
+     Caveats: editor window chrome (tab strip) stays visible; the RT keeps the last frame between runs; editor only.
   MULTI-ENTITY PIECES + MARBLE SIDE VIEW (2026-12-02, human: "clear cut off from monolith to choir even though I was looking
      back and forth"). Pieces used one entity per sample (recorder LeadEntity, else GazeEntity), so the overlap only ever
      built the Choir. New generator fn AddOtherEntities(bDwell), wired after AddPieces in AddSample (create_node +
