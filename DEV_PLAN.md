@@ -739,9 +739,10 @@ Do NOT add new entities to EntitySequence until the human says so (E6 full arc).
   hover 160; sparse ticks haptics (0.9 s / 0.03 s, freq 0.9, amp 0.25). Generator: NEW AddShard (flat thin box on ISM_Box,
   random rotation, length smin–smax, width 18%) + "Shard" case; DT row Facet (Shard, every 2, ×2, 20–60, radius 40, dwell ×1.6).
   EntityClasses[Facet]. Tests: Docs/progress/E3_facet_aligned_vs_side.png (aligned = 4-point burst, side = scatter); off-axis
-  alignment 0 → shards tumble, pitch 0.96; demo sanity OK. NOTE the actor doesn't rotate, so the sweet spot is always on world +X of
-  the entity. The Director/D-phase may want to face +X toward the participant at spawn (set actor yaw), so the viewpoint is reachable
-  inside the play space.
+  alignment 0 → shards tumble, pitch 0.96; demo sanity OK. FIX: the shard plane now turns every tick to face the PLAY-SPACE CENTRE
+  (Shards relative yaw = atan2 toward centre), and alignment is measured along that axis. The sweet spot is always toward the middle of
+  the room (SweetSpotDistCm now 200), so it is reachable wherever the Facet drifts. Verified with a Facet at the side wall:
+  Docs/progress/E3_facet_aligned_from_centre.png (align 0.99 from the centre).
 - 2026-12-03 E2 Tendril (human asked to keep building entities before the headset test; feature freeze overridden; demo sequence
   untouched): Entities/BP_Entity_Tendril (EntityType Tendril, Body cleared). ISM Strands (14 helix strands × 18 cylinder segments,
   radius 6–24 cm flaring ×1.6 downward, 1.2–2.4 turns, 150 cm tall from +60, thickness 2.2 cm tapering) + Nodes (2.6 cm orbs every
