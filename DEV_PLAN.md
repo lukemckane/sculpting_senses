@@ -194,6 +194,7 @@ Single source of truth. Initial values:
 | GazeConeDeg | 15 | entity counts as "looked at" inside this cone |
 | EntityHoverMinCm / MaxCm | 110 / 210 | entity height band |
 | LeadDurationSec | 60 | per entity before handoff (demo: 45) |
+| HandOffOverlapSec | 30 | after a handoff the previous entity keeps going (Leading) this long while the next one emerges/lures, then fades |
 | EntitySequence | [Monolith, Choir] | demo order; full later |
 | MaxSculptureInstances | 6000 | hard cap across all piece types |
 | bUseVolumetricFog | false | volumetric fog needs lights; with emissive-only scenes it only darkens (see §7) |
@@ -680,7 +681,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none. Projection look v2 (no path/branches, darker concrete pieces) done; projector alignment confirmed working by the human. Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
+**IN PROGRESS:** none. Monolith/Choir overlap done (HandOffOverlapSec 30: Monolith now present ~5-115 s, Choir from ~85 s); needs a headset feel-check. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -882,6 +883,17 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      the whole cube, plus Tone 2.4 clipped in the capture. M_MonolithConcrete untouched. The builder now rebuilds materials
      IN PLACE (delete_all_material_expressions) because deleting would break the generator's references; set
      sys.sculpt_build_only = 'concrete' / 'bubble' to rebuild one. Capture: Docs/progress/Projection_concrete_v2.png (+ _zoom).
+  ENTITY OVERLAP (2026-12-02, human request: longer Monolith + a section where both are present, PIE-verified): new setting
+     HandOffOverlapSec (BP_ExperienceSettings var, CDO 0, DA 30). Director: EventTick's phase-3 timeout now calls
+     HandOffOverlap(): if another entity follows and overlap > 0 it stores Previous = Current, PrevFadeAt = ExpTime + overlap,
+     clears the recorder lead, SeqIndex++ and SpawnNext() (the new entity still spawns away from the previous one, see
+     ChooseSpawnAngle); otherwise the old HandOff(). OverlapTick() (first thing every tick) sets Previous to Fading + broadcasts
+     once ExpTime >= PrevFadeAt. The previous entity stays in LEADING during the overlap (keeps moving/voice; Leading sends no
+     haptics, so the newcomer's lure pulses are not overwritten); the newcomer is Emerging/Luring/Leading as usual and is the
+     recorder's lead once it leads. Finish still fades everything. Demo 180 s timeline: Monolith emerges ~5 s, leads to ~85 s,
+     Choir emerges ~85 s, Monolith fades at ~115 s (was ~85 s), Choir leads ~95-165 s, hold, complete 180 s.
+     PIE (lead 25 / overlap 15 / 100 s): handoff 40.2 s with Monolith LEADING + Choir EMERGING, Monolith DORMANT and Choir
+     LEADING by 62 s. [HUMAN] headset feel-check.
   9. FUTURE (human): change the VISUALS of the floor projection (look/style of the painting). Discuss before E8.
      (Partly started: pieces now use the entity materials, see above.)
   8. FUTURE DISCUSSION: how participant behaviour maps onto the construction of the sculpture (currently: floor pos → XY, time →
