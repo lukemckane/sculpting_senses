@@ -555,10 +555,16 @@ checklist into a show-run checklist.
   - (C3) Waiting during PIE: Bash `run_in_background` with `end=$((SECONDS+N)); until [ $SECONDS -ge $end ]; do sleep 1; done`.
     Don't block the game thread with time.sleep in run_python.
   - (C3) Sculpture images: `Content/Python/sculpt_capture.py` → `import sculpt_capture; sculpt_capture.capture(name, loc, rot,
-    ortho_width)` during PIE. A temporary SceneCapture2D exports a PNG to Saved/Agent/ (it sees VisibleInSceneCaptureOnly).
+    ortho_width)` during PIE. It moves the pre-placed Dev/BP_DevCapture actor (Python can't spawn into PIE or add components)
+    and exports a PNG to Saved/Agent/. The live projection can be exported directly: `RenderingLibrary.export_render_target(gw,
+    load_asset('/Game/Sculpt/Projection/RT_FloorProjection'), dir, name)`.
   - Image capture helper: scratchpad `decode.py <toolresult.txt> <out.png> [maxpx]` (recreate if the scratchpad was wiped:
     json → returnValue.image.data → b64 → PIL thumbnail).
-- Spectator screen node names in 5.8:
+- Spectator screen node names in 5.8: `Input|HeadMountedDisplay|SpectatorScreen|SetSpectatorScreenMode :Mode "Texture"`
+  and `...|SetSpectatorScreenTexture :InTexture rt`. In non-VR PIE they log "SpectatorScreenController was not found"
+  (harmless). Scene capture show-only: `Rendering|SceneCapture|ClearShowOnlyComponents` / `ShowOnlyComponent :self c
+  :InComponent comp`. SceneCapture2D's component getter is `Variables|DecalActor|GetCaptureComponent2D` (odd category).
+  `Rendering|ResizeRenderTarget2D`, `Class|SceneCaptureComponent2D|SetOrthoWidth`, `Actor|GetComponentsByClass`.
 - Spatialization method used:
 - Project rendering settings chosen (A3, Config/DefaultEngine.ini): OpenXR (+EyeTracker, HandTracking)
   plugins enabled; r.ForwardShading=True; vr.InstancedStereo=True; r.AntiAliasingMethod=3 (MSAA; switch
@@ -587,7 +593,7 @@ checklist into a show-run checklist.
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
 - [x] B1  - [x] B2  - [ ] B3 [HUMAN]
 - [x] C1  - [x] C2  - [x] C3
-- [ ] D1  - [ ] D1-[HUMAN] projector  - [ ] D2  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
+- [x] D1  - [ ] D1-[HUMAN] projector  - [ ] D2  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
 - ---- demo cut line ----
 - [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
 
@@ -595,16 +601,18 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L (re-checked before B1: 28% used, still >60% left)
-**IN PROGRESS:** D1. Budget: 73% used → 1 M then wrap up. Plan: Projection/RT_FloorProjection + BP_FloorProjector (ortho
-capture above center, ShowOnly = generator ISMs, calibration from settings, spectator screen → texture); test by exporting the RT.
-**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1 done and pushed (budget of 4 M used; usage was 37% at C1 start).
-Headset tests use a TETHERED Link cable (no Air Link for now). Earlier in the session: A1, A3, A4 done. The MCP had no Python/console/Niagara/MetaSound tools, so I added the
-SculptAgentTools Python toolset (Content/Python/init_unreal.py) → full editor Python via run_python. MCP tool search is
-now OFF (all tools native). The human made the 2 enums + 2 structs by hand. Render settings set for VR.
-**Next step:** D1: BP_FloorProjector. Ortho SceneCaptureComponent2D above the PlaySpace center, ShowOnly = the
-generator's 4 ISMs, RT_FloorProjection (ProjectionRTSize), calibration settings; Spectator Screen → Texture. BP_DevCapture +
-sculpt_capture.py already prove that scene captures see the sculpture. B3 [HUMAN] headset test still waiting (tethered).
+**Session budget:** session ended at 73%+ used. Next session: ask for /usage again and set the budget from §2.1.
+**IN PROGRESS:** none
+**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1 done and pushed. The MCP has no Python/console/
+Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
+gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
+by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
+(visible only to scene captures) → BP_FloorProjector → RT_FloorProjection. See Docs/progress/*.png.
+**Next step:** D2: BP_EntityBase (Entities/). Actor with EntityType, State (E_EntityState), Presence, personality params
+(add settings for defaults), waypoints from a RandomStream clamped with PlaySpace.ClampToInset, Leading waits when the
+participant is farther than PreferredDistanceCm×1.5, IsLookedAt (GazeConeDeg) → set the recorder's GazeEntity, OnStateChanged
+dispatcher. Test: a grey cube child leads the fake participant (set FakeParticipant.LeadTarget) for 60 s; log max distance
+from center. Remember: (if (Utilities|IsValid ..)) trap, cache pure randoms in vars, ISM not HISM (§7).
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -612,6 +620,11 @@ sculpt_capture.py already prove that scene captures see the sculpture. B3 [HUMAN
   "MCP Editor Tool Library" Blueprint by hand (Content Browser right-click), which I then fill with
   RunConsole / RunPython functions. Done, but tools only register if tool search is off (see §7).
 **`[HUMAN]` actions waiting:**
+- **D1 projector check** (with B3, in VR Preview): set the Settings asset's bUseFakeParticipant = false. The desktop/mirror
+  window should show the top-down sculpture painting (black + blue/white lines) instead of the eye view. Walk toward one wall →
+  the painting should extend toward that same wall on the projected floor. If it's rotated or mirrored, report it; we adjust
+  ProjectionYawDeg / offset / scale in DA_ExperienceSettings. If the mirror still shows the eye view, report that too (fallback:
+  EUW_ProjectorWindow).
 - **B3 first headset test** (about 10 min, whenever convenient):
   1. Quest on, Link CABLE connected (Quest menu → Quick Settings → Quest Link → Launch, cable mode). Clear the 15×15 ft area.
      Stand in its CENTER facing the direction you want as "forward" (+X), then recenter (hold the Oculus/Meta button).
@@ -636,6 +649,11 @@ sculpt_capture.py already prove that scene captures see the sculpture. B3 [HUMAN
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-02 D1: Projection/BP_FloorProjector (SceneCapture2D BP, placed in L_Experience) + RT_FloorProjection (RGBA8,
+  resized to ProjectionRTSize at BeginPlay). BeginPlay: above PlaySpace center + ProjectionOffsetCm at
+  ProjectionCaptureHeightCm (new, 1000), pitch -90, yaw ProjectionYawDeg, ortho width max(W,D)×ProjectionScale, show-only =
+  generator's ISMs, capture every frame, Spectator Screen → Texture(RT). PIE: exported RT shows only the sculpture on black,
+  full play-space width (Docs/progress/D1_floor_projection_RT.png). The spectator screen itself is only testable in VR Preview.
 - 2026-12-02 C3: Sculpture/BP_SculptureGenerator (placed at origin in L_Experience). ISM_Trunk/Box/Orb/Stem (ISM, not HISM),
   all VisibleInSceneCaptureOnly (setting bSculptureVisibleInViewport flips it), no collision/shadows, M_SculptureHeight
   (unlit; MPC SculptureBaseZ/HeightCm ramp dark blue → periwinkle → warm white; params BaseColor/MidColor/CrownColor/
