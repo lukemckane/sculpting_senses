@@ -39,6 +39,20 @@ entity look step. All entities are thin self-lit lines or particles on black, wi
 - **Murmuration** (thousands of shards · flocking): a dense swirling cloud of tiny white particles.
 - Tide (breathing rings) and Echo (participant afterimage) are on the sheet but NOT in this project's cast unless the human says so.
 
+**Moodboard (`Docs/reference/moodboard/`, from the human) refines the above:**
+- Monolith → `06_brutalist_slab_tower`, `08_glowing_block_city`, `09_blocks_with_threads`: mix thick INTERLOCKING SLABS with cubes
+  (not only cubes); glowing edges plus a FAINT translucent face fill (M_EdgeGlow `FaceFill` ≈ 0.05–0.1) instead of fully hollow faces;
+  soft floor reflection (VR-cheap: a dim mirrored copy under the floor, or a glossy floor material); thin threads radiating from the mass.
+- Weaver → `01_plexus_web`: dense point clusters joined by thin straight lines, long threads into the dark.
+- Tendril / Murmuration / Choir → `02_tangled_strands_particles`: white tangled strands with ball tips inside a particle dust cloud
+  (shared language: strands = Tendril, dust = Murmuration, ball tips echo Choir orbs).
+- Facet → `07_cubist_shards`: long sharp translucent shards radiating from a centre, layered and overlapping.
+- Sculpture / floor projection → `03_clay_blocks_organic` (rigid blocks erupting into organic growth, which matches Monolith boxes +
+  organic pieces), `04_plexus_tree` (MOST DIRECT: trunk from the walk + a canopy of triangulated lines linking nearby points; add
+  "plexus" line pieces that connect recent sculpture points), `05_wireframe_blobs` + `10_blueprint_linework` (projection should read as
+  LINEWORK / technical drawing: thin lines, circles, construction marks, not filled shapes). Look-dev for these is E8; plexus lines
+  can come earlier if cheap.
+
 ---
 
 ## 1. Hard rules (read every session)
