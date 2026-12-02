@@ -645,7 +645,10 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** this round (36% at start) used D4 + D8 (2 M). Next session: ask for /usage.
-**IN PROGRESS:** none
+**IN PROGRESS:** E2 Tendril (human 2026-12-03: "start building the other entities" before the headset test, overriding the
+D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
+(helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
+generator "Branch" piece + DT row.
 **Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1–C3, D1–D7 done; D8 agent run passed. All pushed. **Feature freeze applies once the human confirms D8 in the headset.** The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
