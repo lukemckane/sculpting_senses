@@ -511,6 +511,16 @@ checklist into a show-run checklist.
   - (B1) ExponentialHeightFogComponent props in 5.8: `fog_inscattering_luminance` (setter node still
     SetFogInscatteringColor), `enable_volumetric_fog`.
   - (B1) New empty level without a save prompt: `EditorLoadingAndSavingUtils.new_blank_map(False)` then `save_map`.
+  - (C1) Calling your own BP function from DSL: `(CallFunction|Fn :Param value)`. Use keyword args, because the first positional
+    arg is `self`. Dispatcher call: `(Default|CallOnSample :Sample s)`. Bool member var setter drops the b:
+    `Variables|Default|SetHasPrev`. Vars in a custom category: `Variables|Trace|GetLeadEntity`. Array member var
+    passed to `Utilities|Array|Add :TargetArray` IS modified by reference (verified). Some ids have odd case:
+    `Class|BPPlaySpace|WorldtoFloor`, `Actor|GetAllActorswithTag`, `Utilities|Time|GetGameTimeinSeconds`,
+    `Utilities|String|ToString(Vector2d)`. A multi-exec node (IsValid with branches) ends the flow, so put the rest in a function.
+  - (C1) Reading PIE state from Python: `unreal.EditorLevelLibrary.get_game_world()`, `GameplayStatics.get_player_pawn`,
+    then component `get_editor_property('VarName')`.
+  - (C1) The editor drops to ~3 fps in PIE when it isn't focused, so timers fire in bursts with the same timestamp. Harmless
+    for tests. For timing-sensitive checks, untick Editor Preferences → General → Performance → "Use Less CPU when in Background".
   - Image capture helper: scratchpad `decode.py <toolresult.txt> <out.png> [maxpx]` (recreate if the scratchpad was wiped:
     json → returnValue.image.data → b64 → PIL thumbnail).
 - Spectator screen node names in 5.8:
@@ -541,7 +551,7 @@ checklist into a show-run checklist.
 ## 8. Progress
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
 - [x] B1  - [x] B2  - [ ] B3 [HUMAN]
-- [ ] C1  - [ ] C2  - [ ] C3
+- [x] C1  - [ ] C2  - [ ] C3
 - [ ] D1  - [ ] D1-[HUMAN] projector  - [ ] D2  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
 - ---- demo cut line ----
 - [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
@@ -551,13 +561,13 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L (re-checked before B1: 28% used, still >60% left)
-**IN PROGRESS:** C1. Plan: BP_TraceRecorder vars + OnSample(S_TraceSample) dispatcher, settings TraceRingBufferSize/
-bLogSamples, BeginPlay (find PlaySpace, source = camera manager or actor tagged FakeParticipant, looping timer) +
-TakeSample(); LeadEntity/GazeEntity are vars set by Director/entities later. Test: PIE desktop log ~10 samples/s.
+**IN PROGRESS:** none
 **Last session summary:** A1, A3, A4 done. The MCP had no Python/console/Niagara/MetaSound tools, so I added the
 SculptAgentTools Python toolset (Content/Python/init_unreal.py) → full editor Python via run_python. MCP tool search is
 now OFF (all tools native). The human made the 2 enums + 2 structs by hand. Render settings set for VR.
-**Next step:** B3 [HUMAN] headset test (instructions below), then C1 (trace recorder). C1 needs no headset, so it can go first.
+**Next step:** C2: BP_FakeParticipant (Dev/). Actor with Tag "FakeParticipant", random walk in GetInsetBounds,
+pauses 1–4 s (new settings), RandomStream from RandomSeed, soft pull toward the lead entity (none yet). Test with
+bUseFakeParticipant=true: the recorder picks it up via the tag, and the floor positions move. B3 [HUMAN] headset test still waiting (tethered).
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -589,6 +599,11 @@ now OFF (all tools native). The human made the 2 enums + 2 structs by hand. Rend
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-02 C1: BP_TraceRecorder. BeginPlay finds BP_PlaySpace, source = first actor tagged "FakeParticipant" if
+  bUseFakeParticipant, else the player camera manager. Looping timer 1/SampleRateHz → TakeSample → ProcessSample(Loc):
+  floor pos (PlaySpace.WorldToFloor), head height, velocity, dwell, makes S_TraceSample, ring buffer (TraceRingBufferSize
+  600), OnSample dispatcher, log if bLogSamples. LeadEntity/GazeEntity are vars (category Trace) for the Director and entities
+  to set. PIE: ~10 samples/s, dwell true after 1.2 s, buffer capped (tested with size 5).
 - 2026-12-02 B2: BP_SculptPawn built FRESH (Pawn: VROrigin, Camera lock-to-HMD, MC_Left/MC_Right, TraceRecorder stub)
   instead of duplicating BP_XRPawn. The template pawn is wired into hand anims, grab, menu and teleport, so this is safer.
   It's walking-only by construction, with no controller visuals. BeginPlay: SetTrackingOrigin Floor; without HMD, camera z =
