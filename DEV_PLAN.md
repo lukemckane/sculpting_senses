@@ -540,7 +540,7 @@ checklist into a show-run checklist.
 
 ## 8. Progress
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
-- [x] B1  - [ ] B2  - [ ] B3 [HUMAN]
+- [x] B1  - [x] B2  - [ ] B3 [HUMAN]
 - [ ] C1  - [ ] C2  - [ ] C3
 - [ ] D1  - [ ] D1-[HUMAN] projector  - [ ] D2  - [ ] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
 - ---- demo cut line ----
@@ -551,13 +551,11 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L (re-checked before B1: 28% used, still >60% left)
-**IN PROGRESS:** B2. Plan: duplicate XR template pawn → Player/BP_SculptPawn, delete teleport/turn/grab/menu graphs,
-add BP_TraceRecorder stub component, GM_Sculpt game mode, L_Experience as startup/default map, PlayerStart at center.
+**IN PROGRESS:** none
 **Last session summary:** A1, A3, A4 done. The MCP had no Python/console/Niagara/MetaSound tools, so I added the
 SculptAgentTools Python toolset (Content/Python/init_unreal.py) → full editor Python via run_python. MCP tool search is
 now OFF (all tools native). The human made the 2 enums + 2 structs by hand. Render settings set for VR.
-**Next step:** B2: duplicate the XR template pawn → /Game/Sculpt/Player/BP_SculptPawn, strip teleport/turn/grab; set
-L_Experience as the editor startup map and game default map; GameMode override in L_Experience World Settings; PlayerStart at center.
+**Next step:** B3 [HUMAN] headset test (instructions below), then C1 (trace recorder). C1 needs no headset, so it can go first.
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -565,7 +563,16 @@ L_Experience as the editor startup map and game default map; GameMode override i
   "MCP Editor Tool Library" Blueprint by hand (Content Browser right-click), which I then fill with
   RunConsole / RunPython functions. Done, but tools only register if tool search is off (see §7).
 **`[HUMAN]` actions waiting:**
-- none. (Done by human 2026-12-02: enums/structs below. Future enums/structs must also be made by hand, so batch them.)
+- **B3 first headset test** (about 10 min, whenever convenient):
+  1. Quest on, Air Link connected (Quest menu → Quick Settings → Quest Link → Launch). Clear the 15×15 ft area.
+     Stand in its CENTER facing the direction you want as "forward" (+X), then recenter (hold the Oculus/Meta button).
+  2. Editor: L_Experience should open on startup (it's now the startup map). Press Ctrl+R in the level viewport to turn
+     Realtime OFF. Play dropdown (⋮ next to ▶) → **VR Preview**.
+  3. Walk slowly to each corner. You should see a thin red rectangle on the floor (the play-space boundary) in a dark fog.
+  4. Optional: press ` (backtick) in the editor/mirror window and type `stat unit` → note the Frame/GPU ms.
+  5. Report: (1) smoothness / ms, (2) visible color banding in the fog, (3) tracking stability in the dark,
+     (4) is the red rectangle on the real floor (not floating or sunk), (5) does it line up with your taped area?
+- none other. (Done by human 2026-12-02: enums/structs below. Future enums/structs must also be made by hand, so batch them.)
   Spec that was used, in /Game/Sculpt/Core:
   - `E_EntityType`: None, Monolith, Choir, Tendril, Weaver, Facet, Murmuration
   - `E_EntityState`: Dormant, Emerging, Luring, Leading, HandingOff, Fading
@@ -580,6 +587,11 @@ L_Experience as the editor startup map and game default map; GameMode override i
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-02 B2: BP_SculptPawn built FRESH (Pawn: VROrigin, Camera lock-to-HMD, MC_Left/MC_Right, TraceRecorder stub)
+  instead of duplicating BP_XRPawn. The template pawn is wired into hand anims, grab, menu and teleport, so this is safer.
+  It's walking-only by construction, with no controller visuals. BeginPlay: SetTrackingOrigin Floor; without HMD, camera z =
+  DesktopEyeHeightCm (new setting, 165). GM_Sculpt (pawn) set as L_Experience's GameMode override; PlayerStart_Center
+  at origin; L_Experience = EditorStartupMap + GameDefaultMap. PIE: pawn at (0,0,0), camera z 165, no BP errors.
 - 2026-12-02 B1: L_Experience (PPV_Global: manual exposure, bloom 0.8, grain 0.15, vignette 0.3; PlaySpace at origin).
   BP_PlaySpace: Floor/VoidFloor (M_Floor), 4 edges (M_DebugBounds, bShowDebugBounds), Fog component (FogDensity/FogColor/
   bUseVolumetricFog), built in BuildSpace(); GetBounds/GetInsetBounds/ClampToInset/WorldToFloor/FloorToSculpture tested.
