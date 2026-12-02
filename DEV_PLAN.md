@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none. Monolith/Choir overlap done (HandOffOverlapSec 30: Monolith now present ~5-115 s, Choir from ~85 s); needs a headset feel-check. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
+**IN PROGRESS:** none. Live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -705,6 +705,9 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
    LeadDurationSec 70 (demo values; full piece = 420/60), bShowDebugBounds = OFF for visitors (ON while setting up). Save.
 4. Level viewport: Ctrl+R (Realtime off). Play dropdown (⋮) → VR Preview. The PC mirror (spectator) window should show the
    top-down sculpture "painting" on black. Drag that window to the projector and maximise it.
+4b. Side screen (live sculpture side view): Content Browser > Sculpt/Sculpture/EUW_SculptureView > right-click > Run Editor
+   Utility Widget. A floating "EUW Sculpture View" window opens; drag it to the side screen and maximise it (it keeps 16:9
+   with black bars). It updates live while VR Preview runs and can stay open between runs (editor only, not in packaged builds).
 5. First-time calibration: click the mirror window and press **C** (ALIGN mode: mouse cursor + a green outline of the
    playspace edges, a centre cross and an arm pointing to +X). Drag with the left mouse button to move the image, mouse
    wheel to scale it (around the cursor; hold Left Shift for fine steps), arrow keys to nudge 5 px (1 px with Shift),
@@ -894,6 +897,22 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      Choir emerges ~85 s, Monolith fades at ~115 s (was ~85 s), Choir leads ~95-165 s, hold, complete 180 s.
      PIE (lead 25 / overlap 15 / 100 s): handoff 40.2 s with Monolith LEADING + Choir EMERGING, Monolith DORMANT and Choir
      LEADING by 62 s. [HUMAN] headset feel-check.
+  SIDE VIEW (2026-12-02, human request: second screen showing the sculpture being built from the side, PIE-verified):
+     BP_SculptureGenerator has a 2nd SceneCaptureComponent2D "SideCapture" (FinalColorLDR, show-only list, fog off, FOV 30)
+     writing to Sculpture/RT_SculptureSide (1920x1080). SetupSideView (start of BeginPlay) adds Trunk/Box/Orb/Stem to its
+     show-only list; SideViewTick(Dt) (EventTick) orbits it around the generator: angle SideAngleDeg (start -90) +=
+     SideOrbitDegPerSec 3 (0 = static), distance SideDistanceCm 1150, camera at SideCamHeightFrac 0.62 x SculptureHeightCm,
+     looking at SideLookHeightFrac 0.5 x height. ISM_Trunk/ISM_Stem are VISIBLE again (side view shows path + branches, like
+     the concept render); the FLOOR capture drops them instead: BP_FloorProjector.FloorCaptureFilter runs on the BeginPlay
+     show-only ForEach "Completed" and RemoveShowOnlyComponent(Trunk, Stem).
+     Display: Sculpture/EUW_SculptureView (Editor Utility Widget: CanvasPanel > black Border > ScaleBox ScaleToFit > Image
+     with M_SculptureSideUI, a UI material sampling the RT; brush 1920x1080). Built by Tools/build_side_view.py. Gotcha:
+     WidgetTree.RootWidget is protected from Python; the EUW factory only adds a root (CanvasPanel) when
+     EditorUtilityWidgetProjectSettings.bUseWidgetTemplateSelector is false, so the builder flips it for that one call
+     (find_object '/Script/Blutility.Default__EditorUtilityWidgetProjectSettings') and adds children with PanelWidget.add_child.
+     Same materials as the projection (concrete, bubbles, blue-to-white path); a white "clay" look like the concept render
+     would need its own material set (not done). Cost: one more scene capture every frame. Captures:
+     Docs/progress/SideView_live.png, SideView_window.png.
   9. FUTURE (human): change the VISUALS of the floor projection (look/style of the painting). Discuss before E8.
      (Partly started: pieces now use the entity materials, see above.)
   8. FUTURE DISCUSSION: how participant behaviour maps onto the construction of the sculpture (currently: floor pos → XY, time →
