@@ -636,7 +636,7 @@ checklist into a show-run checklist.
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
 - [x] B1  - [x] B2  - [ ] B3 [HUMAN]
 - [x] C1  - [x] C2  - [x] C3
-- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
+- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [ ] D4  - [x] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
 - ---- demo cut line ----
 - [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
 
@@ -645,18 +645,17 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** usage reset; 12% used (88% left) → up to 4 M or 2 L.
-**IN PROGRESS:** D5 Director: Director/BP_ExperienceDirector (phase machine on Tick), settings EntityClasses map + StartDarknessSec/LureTimeoutSec/EntitySpawnDistanceCm/bAutoStart; R key reset. (Budget: D3b used 1 of 4 M.)
-**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2, D3 done and pushed. The MCP has no Python/console/
+**IN PROGRESS:** none
+**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2, D3, D5 done and pushed (D4 Choir not yet). The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
 by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
 (visible only to scene captures) → BP_FloorProjector → RT_FloorProjection. See Docs/progress/*.png.
-**Next step:** D5 Director (D4 Choir is cut-able; do D5 first so the demo loop works with the Monolith alone):
-BP_ExperienceDirector in Director/. On Start: ResetSculpture, wait ~5 s, then for each EntitySequence entry: spawn the entity class
-(map E_EntityType → class; add a setting) at an inset point ~2 m from the participant, State=Emerging (+BroadcastState) →
-auto Luring → when IsLookedAt (or 10 s) set State=Leading, recorder.LeadEntity=type, FakeParticipant.LeadTarget=entity →
-after LeadDurationSec set State=Fading and start the next one. At ExperienceDurationSec: all fade, generator Running=false, log
-"[Sculpt] Experience complete". Keyboard R = reset & restart. Test with the fake participant and duration 120.
+**Next step:** D6 Sound (MetaSounds via run_python: MetaSoundBuilderSubsystem / MetaSoundSourceBuilder, untested, so spike first;
+fallback = procedural SoundCue/Synth assets). MS_Monolith: low drone ~45–55 Hz + filtered saw an octave+fifth up, slow amplitude
+pulses, inputs Presence/Proximity/bLeading. ATT_Entity attenuation (50 → 800 cm, from settings). AudioComponent on entities driven in
+OnEntityTick. Then D4 Choir (cut-able) and D7 haptics, then D8 demo run-through. The full demo loop already runs with the Monolith
+alone (Director → emerge/lure/lead → sculpture → projection).
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -693,6 +692,17 @@ after LeadDurationSec set State=Fading and start the next one. At ExperienceDura
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-03 D5: Director/BP_ExperienceDirector (placed in L_Experience). Phases: 0 idle → (bAutoStart, first Tick) StartExperience
+  (destroy entities, ResetSculpture, generator Running, recorder StartTime=now + LeadEntity None, Phase 1) → after StartDarknessSec
+  SpawnNext (class from Settings.EntityClasses[type], at an inset-clamped point EntitySpawnDistanceCm from the participant, State
+  Emerging) → Phase 2 until Luring AND (looked at OR LureTimeoutSec) → BeginLead (Leading, recorder.LeadEntity, fake LeadTarget)
+  → after LeadDurationSec HandOff (Fading, next entity, or Phase 4 hold) → at ExperienceDurationSec Finish (all Fading, generator
+  stops, "[Sculpt] Experience complete", Phase 5). Keyboard R → StartExperience (EnableInput on BeginPlay). A missing class logs a
+  WARNING and holds (Choir currently). New settings: EntityClasses (map E_EntityType → BP_EntityBase class; Monolith set),
+  StartDarknessSec 5, LureTimeoutSec 10, EntitySpawnDistanceCm 200, bAutoStart. Test (fake, duration 60, lead 20): START 0 s →
+  Emerging 4.6 s → Leading 14.6 s → HandOff 34.6 s → WARNING Choir → complete 60 s; restart cleared 579 instances. Final projection:
+  Docs/progress/D5_director_run_projection.png. NOTE E_EntityType internal names are NewEnumerator1 (None) … 7 (Murmuration);
+  E_EntityState are NewEnumerator0 (Dormant) … 5 (Fading). Key node: `Input|KeyboardEvents|R` (create_node + connect "Pressed").
 - 2026-12-03 D3b: Monolith finished to match the reference + moodboard. BP_EntityBase got overridable hooks OnEntityBeginPlay /
   OnEntityTick(Dt) (called at the end of base BeginPlay/Tick; children implement them as events named
   `EventOnEntityBeginPlay` / `EventOnEntityTick` in their EventGraph, not as function graphs). M_EdgeGlow is now ADDITIVE (edges
