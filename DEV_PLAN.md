@@ -24,6 +24,20 @@ the sculpture.** A top-down view of it is projected onto the physical floor so o
 brutalist mass, Golan Levin-style generative line work. Palette: Monolith cold white, Choir warm
 amber, Tendril teal, Weaver violet-white, Facet ice blue, Murmuration warm white.
 
+**Entity design descriptions (from the human; AUTHORITATIVE for look, behaviour, sound and haptics):**
+- **The Monolith** (rigid): stacked brutalist blocks with a slit of light inside, and small cubes orbiting on a grid. Sound: a
+  low drone. Haptics: short, square pulses on the beat.
+- **The Choir** (bubbly): a cloud of orbs, the large ones lit only at their edges. Sound: a soft vocal pad. Haptics: scattered
+  light taps in the controllers.
+- **The Tendril** (organic): twisting strands with glowing nodes. Sound: a sweeping filtered texture. Haptics: slow, rolling
+  vibrations.
+- **The Weaver**: a web of points that strings threads out into the dark (moodboard `01_plexus_web`). Shy: backs away if
+  approached directly, comes closer if the participant stands still. Sound: the sparse, plucked part of the score.
+- **The Facet**: cubist shards that only line up into one shape from a single spot. It rewards finding that viewpoint (the
+  cubism influence; see E3's alignment moment).
+- **The Murmuration**: thousands of tiny shards flocking. Fast, so the participant can't keep up; it changes the pace of the
+  walk. Sound: a granular hiss. Haptics: a scattered buzz in the controllers.
+
 **Visual reference (binding for entity looks): `Docs/reference/entities_reference.webp`.** Open it before any
 entity look step. All entities are thin self-lit lines or particles on black, with soft floor reflection, no solid surfaces:
 - **Monolith** (rigid · cubic · brutalist): ~6 HOLLOW WIREFRAME cubes (thin white glowing edges, see-through faces), loosely
@@ -622,7 +636,7 @@ checklist into a show-run checklist.
 - [x] A1  - [x] A2  - [x] A3  - [x] A4
 - [x] B1  - [x] B2  - [ ] B3 [HUMAN]
 - [x] C1  - [x] C2  - [x] C3
-- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [~] D3 (D3a done)  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
+- [x] D1  - [ ] D1-[HUMAN] projector  - [x] D2  - [x] D3  - [ ] D4  - [ ] D5  - [ ] D6  - [ ] D7  - [ ] D8 [HUMAN]
 - ---- demo cut line ----
 - [ ] E1  - [ ] E2  - [ ] E3  - [ ] E4  - [ ] E5  - [ ] E6  - [ ] E7  - [ ] E8  - [ ] E9  - [ ] E10  - [ ] E11
 
@@ -631,19 +645,18 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** usage reset; 12% used (88% left) → up to 4 M or 2 L.
-**IN PROGRESS:** D3b: base hooks (OnEntityBeginPlay/OnEntityTick overridables), M_GlowSolid, Monolith slabs+cubes, FaceFill, LightBar, Satellites (RotatingMovement), DMIs for Presence/Color.
-**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2, D3a done and pushed. The MCP has no Python/console/
+**IN PROGRESS:** none
+**Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2, D3 done and pushed. The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
 by hand. Headset tests use a TETHERED Link cable. Working pipeline (fake participant): recorder → generator → sculpture
 (visible only to scene captures) → BP_FloorProjector → RT_FloorProjection. See Docs/progress/*.png.
-**Next step:** D3b (finish Monolith to match Docs/reference/entities_reference.webp): (1) LIGHT BAR: a thin tall bright emissive
-box through the core (new ISM/StaticMesh "Slit", unlit emissive material, colour EntityColors[Monolith] × ~3× intensity, height ≈ the
-stack's middle 60%). (2) SATELLITES: ~8 small SOLID glowing cubes (8–12 cm) around the stack (ISM "Satellites" built in BuildLook,
-positions on a 30 cm grid within ~1 m radius). Put them under a SceneComponent with a RotatingMovementComponent (slow yaw) so they
-orbit without Niagara. (3) PRESENCE: BeginPlay CreateDynamicMaterialInstance on Blocks/Slit/Satellites, Color from
-Settings.EntityColors[Monolith], plus a looping timer setting "Presence" from the Presence var. (4) Optional dim point light for
-fog glow. Compare a capture side by side with the reference. Then D5 Director.
+**Next step:** D5 Director (D4 Choir is cut-able; do D5 first so the demo loop works with the Monolith alone):
+BP_ExperienceDirector in Director/. On Start: ResetSculpture, wait ~5 s, then for each EntitySequence entry: spawn the entity class
+(map E_EntityType → class; add a setting) at an inset point ~2 m from the participant, State=Emerging (+BroadcastState) →
+auto Luring → when IsLookedAt (or 10 s) set State=Leading, recorder.LeadEntity=type, FakeParticipant.LeadTarget=entity →
+after LeadDurationSec set State=Fading and start the next one. At ExperienceDurationSec: all fade, generator Running=false, log
+"[Sculpt] Experience complete". Keyboard R = reset & restart. Test with the fake participant and duration 120.
 **Gotchas / things that didn't work:**
 -
 **Questions for human:**
@@ -680,6 +693,16 @@ fog glow. Compare a capture side by side with the reference. Then D5 Director.
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-03 D3b: Monolith finished to match the reference + moodboard. BP_EntityBase got overridable hooks OnEntityBeginPlay /
+  OnEntityTick(Dt) (called at the end of base BeginPlay/Tick; children implement them as events named
+  `EventOnEntityBeginPlay` / `EventOnEntityTick` in their EventGraph, not as function graphs). M_EdgeGlow is now ADDITIVE (edges
+  bright + FaceFill 0.03 faint faces). New M_GlowSolid (unlit, masked by Presence, Intensity 12). Monolith BuildLook: 6–9 blocks,
+  45% interlocking slabs (12–22 cm thick, 55–95 cm) else cubes, 15% vertical overlap; LightBar (5 cm wide, 60% of stack height,
+  centred); 8 Satellites (7–12 cm solid cubes, radius 60–110 cm, positions snapped to a 15 cm grid) under SatelliteRoot, spun by a
+  RotatingMovementComponent (SpinDegPerSec 6, UpdatedComponent = SatelliteRoot). Colour from Settings.EntityColors[EntityType] and
+  Presence pushed every tick via Set*ParameterValueOnMaterials (no manual DMIs, because the MID setter ids clash with the MPC ones).
+  PIE capture: Docs/progress/D3b_monolith_game.png (emerged → Luring, presence 1). Satellites aren't an NS_ Niagara system (rule:
+  cheaper, deterministic). Optional floor reflection deferred to E8.
 - 2026-12-02 D3a: Entities/Materials/M_EdgeGlow (lit dark BodyColor, emissive = Color × saturate(1 − min-edge-UV/EdgeWidth)
   × Presence × Intensity 6) + Entities/BP_Entity_Monolith (child of BP_EntityBase; EntityType Monolith; MoveSpeed 30, Hover 120,
   PreferredDistance 170, WaitPatience 15, LureSpeedFactor 0.25). ISM "Blocks" (cube, M_EdgeGlow) built in BuildLook() (wired
