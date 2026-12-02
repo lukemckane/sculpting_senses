@@ -601,8 +601,8 @@ checklist into a show-run checklist.
 
 ## 9. Session Handoff (rewrite at every wrap-up)
 
-**Session budget:** session ended at ~80%+ used. Next session: ask for /usage, set the budget from §2.1.
-**IN PROGRESS:** none
+**Session budget:** 81% used (19% left) → 1 M (D2b) then wrap up.
+**IN PROGRESS:** D2b: presence ramps (EntityFadeIn/OutSec), Emerging→Luring auto, Fading→Dormant, LureStep, IsLookedAt → recorder GazeEntity, BroadcastState on transitions.
 **Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1, C2, C3, D1, D2a done and pushed. The MCP has no Python/console/
 Niagara/MetaSound tools, so the SculptAgentTools Python toolset (Content/Python/init_unreal.py → run_python, run_console)
 gives full editor Python. MCP tool search is OFF (all tools native, loaded via ToolSearch). The human made the enums/structs
