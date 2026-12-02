@@ -601,6 +601,14 @@ checklist into a show-run checklist.
     ortho_width)` during PIE. It moves the pre-placed Dev/BP_DevCapture actor (Python can't spawn into PIE or add components)
     and exports a PNG to Saved/Agent/. The live projection can be exported directly: `RenderingLibrary.export_render_target(gw,
     load_asset('/Game/Sculpt/Projection/RT_FloorProjection'), dir, name)`.
+  - (2026-12-02) **DATA ASSET RELOAD BUG, fixed.** DA_ExperienceSettings only serialises values that differ from its class defaults.
+    Because the defaults had been set directly on the CDO (not as Blueprint variable defaults), the editor's compile-on-load gave
+    an empty CDO, and the reloaded DA came back with ~every value 0 (space 0 cm, empty sequence/classes/colours). Fix: the
+    BP_ExperienceSettings CDO is now deliberately ALL ZERO/EMPTY and every real value lives explicitly in DA_ExperienceSettings
+    (verified: the .uasset now contains EntitySequence/EntityColors/EntityClasses names). RULES from now on: (a) NEVER set values on the
+    BP_ExperienceSettings CDO again: changing the CDO propagates into DA properties that still match it (that's how a first fix
+    attempt zeroed the DA); (b) when adding a setting, set its value on the DA only (`set_properties` on the DA); (c) never "copy CDO →
+    DA". Other BPs (entities, generator) keep their CDO defaults; they load fine because they're CDOs, not instances.
   - Image capture helper: scratchpad `decode.py <toolresult.txt> <out.png> [maxpx]` (recreate if the scratchpad was wiped:
     json → returnValue.image.data → b64 → PIL thumbnail).
 - Spectator screen node names in 5.8: `Input|HeadMountedDisplay|SpectatorScreen|SetSpectatorScreenMode :Mode "Texture"`
@@ -725,6 +733,9 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
 - 2026-12-02 BPT_AgentTools (RunConsole/RunPython) built, but not exposed while tool search is on.
 - 2026-12-02 A3: forward + instanced stereo + MSAA kept; Lumen GI/reflections, VSM, ray tracing turned off (restart needed).
 - 2026-12-02 SculptAgentTools Python toolset (run_python/run_console) working.
+- 2026-12-02 FIX: DA_ExperienceSettings had reloaded with almost all values 0 after the editor restart (see §7 note). Restored all 56
+  values explicitly into the DA (demo values 180 s / lead 70, fake off, autostart on, sequence [Monolith, Choir]), zeroed the class
+  CDO so nothing depends on it. Sanity PIE: bounds ±228.6, Monolith leads, no errors.
 - 2026-12-03 E4 Murmuration (lean, GPU): Entities/BP_Entity_Murmuration (EntityType Murmuration, Body cleared). ISM "Flock": 1100
   tiny flattened cubes (1.8 cm) in a 14 cm ball (BuildLook), bounds_scale 40 (WPO moves them ~1.3 m). M_FlockShard (unlit masked,
   two-sided, Intensity 9): WPO = Lissajous attractor (sin t, sin(1.37t+1.3), 0.45 sin(0.83t+0.7)) × FlockAmpCm 130 with
