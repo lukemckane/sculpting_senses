@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none. Live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
+**IN PROGRESS:** none. Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -695,6 +695,8 @@ entities exist (Monolith, Choir, Tendril, Facet, Weaver, Murmuration) and are in
 the order and timings, then set EntitySequence (and ExperienceDurationSec/LeadDurationSec), consider overlaps and a quiet ending, and
 add operator keys (skip entity, end). Then tuning from headset feedback (E8 look-dev: projection linework/plexus, fog, densities).
 **Gotchas / things that didn't work:**
+- VR Preview: Viewport|GetViewportSize = HMD render size, NOT the mirror window. For spectator-screen layout and mouse
+  maths use GetLocalSize(GetViewportWidgetGeometry) + GetMousePositiononViewport (both Slate units).
 -
 **DEMO CHECKLIST (D8)**
 *Setup (once, before people arrive)*
@@ -915,6 +917,15 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      and branches back). Same materials as the projection (concrete, bubbles); a white "clay" look like the concept render
      would need its own material set (not done). Cost: one more scene capture every frame. Captures:
      Docs/progress/SideView_live.png, SideView_window.png.
+  PROJECTOR ALIGNMENT FIX (2026-12-02, human: "the box is not a square"): in VR Preview Viewport|GetViewportSize returns the
+     HMD render size (3648x1872, aspect 1.95), not the mirror window (2000x1168, 1.71), so the square texture rect came out
+     ~0.88 wide:tall. ApplyLayout / CalibTick / CalibWheel / CalibNudge now use
+     UserInterface|Geometry|GetLocalSize(Viewport|GetViewportWidgetGeometry) (the PIE/mirror window in DPI-scaled Slate units)
+     and DragBegin / CalibTick / CalibWheel use Viewport|GetMousePositiononViewport (same units; no ok flag, the wheel treats a
+     cursor outside 0..size as 'zoom about the centre'). Nudge steps are now 5 / 1 Slate units. The outline itself was already
+     right (playspace 457.2 x 457.2 cm, RT ortho width = max(W,D) x ProjectionScale). PIE-tested: max size clamps at 1.0, a
+     300-unit nudge moves the centre 300/1958 (1219 px / 0.62 DPI scale). Python can't read FGeometry (get_local_size gives 0
+     from Python), test through the BP. The existing saved calibration keeps its height and centre; [HUMAN] re-check in VR.
   9. FUTURE (human): change the VISUALS of the floor projection (look/style of the painting). Discuss before E8.
      (Partly started: pieces now use the entity materials, see above.)
   8. FUTURE DISCUSSION: how participant behaviour maps onto the construction of the sculpture (currently: floor pos → XY, time →
