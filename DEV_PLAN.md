@@ -570,7 +570,9 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** /usage at 11% used (~89% left) → up to 4 M-sized steps or 2 L (re-checked before B1: 28% used, still >60% left)
-**IN PROGRESS:** none. (New budget round at 39% used → up to 4 M / 2 L; C2 used S.)
+**IN PROGRESS:** C3 (L). Sub-steps committed separately: a) M_SculptureHeight + DT_PieceRules + settings; b) Sculpture/
+BP_SculptureGenerator (HISMs VisibleInSceneCaptureOnly) + AddSample trunk (recorder calls it directly AND fires OnSample);
+c) Box/Orb+Stem pieces from DT, cap, ResetSculpture; d) PIE 60 s test + captures. (Budget round at 39%: C2 S used.)
 **Last session summary (2026-12-02):** A1, A3, A4, B1, B2, C1 done and pushed (budget of 4 M used; usage was 37% at C1 start).
 Headset tests use a TETHERED Link cable (no Air Link for now). Earlier in the session: A1, A3, A4 done. The MCP had no Python/console/Niagara/MetaSound tools, so I added the
 SculptAgentTools Python toolset (Content/Python/init_unreal.py) → full editor Python via run_python. MCP tool search is
