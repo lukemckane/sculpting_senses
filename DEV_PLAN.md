@@ -953,8 +953,15 @@ controller: A = recenter, B = play; untick it before visitors.)
   TESTING MODE (2026-12-04, human: drive R/P from the controller when testing alone). BP_ExperienceSettings.bTestingMode
      (Settings category, instance editable, DA = false). BP_Lobby.PadTick (called after LobbyTick in EventTick): if
      Director.Settings.bTestingMode → WasInputKeyJustPressed(PC0, OculusTouch_Right_A_Click) → OnRecenter, ..._B_Click → OnPlay.
-     Polling instead of key events because the OpenXR Touch keys are not in the BP node database (they are valid FKeys:
-     "Oculus Touch (R) A Press"). PIE smoke test clean; real button presses = [HUMAN] VR check.
+     FIX (human: buttons did nothing in VR): the project has Enhanced Input DefaultMappingContexts (XRFramework IMC_Default,
+     IMC_Hands, IMC_Weapon_L/R, IMC_Menu), so OpenXR (OpenXRInput.cpp BuildActions, per VR session) builds actions ONLY from
+     those IMCs and injects them as ACTIONS: raw XR key polling/key events never fire. Now: Sculpt/Input/IA_SculptRecenter +
+     IA_SculptPlay (bool), mapped in /Game/XRFramework/Input/IMC_Default (right A Click / right B Click; only the unused
+     BP_XRPawn references that IMC; B also still maps to the template's IA_Menu_Toggle_Right, harmless). BP_Lobby: Enhanced
+     action events (Started) → PadRecenter / PadPlay (check bTestingMode → OnRecenter / OnPlay); PadTick removed.
+     GOTCHAS: DefaultMappingContexts is not reachable from Python (edit Config/DefaultInput.ini + restart instead); new IAs
+     don't show in find_node_types but create_node "Input|EnhancedActionEvents|IA_<name>" works; one event node per action.
+     PIE: injected IA_SculptRecenter → "[Sculpt] RECENTER", IA_SculptPlay → START. Real buttons = [HUMAN] VR check.
   SEQUENCER DIRECTOR (2026-12-04, human: control the whole run from a Sequencer timeline; ExperienceDurationSec stays the
      length). Director/LS_Experience (Tools/build_experience_sequence.py; re-run safe: syncs the playback range to the DA and
      adds missing tracks, keeps keys; sys.seq_rebuild = True to reseed) possesses the level's Director and has one bool track
