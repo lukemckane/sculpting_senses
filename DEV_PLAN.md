@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none. Lobby + R/P/End play loop built (needs a VR check). Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
+**IN PROGRESS:** none. Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -717,7 +717,7 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
    Saved/SaveGames/ProjectorCalibration.sav, loaded automatically next time). The image always keeps its square aspect and
    can't go past the window edge. Then walk toward one wall; the painting should grow toward the same wall. If it grows the
    wrong way, stop Play and change ProjectionYawDeg (90° steps) in the DA.
-*Each participant* (operator keys ONLY reach the game while the VR Preview/mirror window has keyboard focus: click it once
+*Each participant* (operator keys ONLY reach the game while the "Sculpting_Senses Preview" window (the VR mirror) has keyboard focus: click it once
 after launching and after touching any other window (EUW tabs, editor). Clicking it captures the mouse; Shift+F1 frees it.
 Check the log/screen for "[Sculpt] RECENTER" / "PLAY" if unsure.)
 6. Play starts in the LOBBY: the play space with the logo large and centred 4.5 m ahead at eye height (BP_Lobby).
@@ -939,6 +939,11 @@ Check the log/screen for "[Sculpt] RECENTER" / "PLAY" if unsure.)
      focus was on another window) and no START. The generator sets Running = true in its own BeginPlay (auto-start used to
      hide that), so it traced the walk in the lobby. LobbyTick now sets Generator.Running = false while Director.Phase == 0;
      StartExperience turns it on. PIE: lobby Running false / 0 trunk → P → Running true.
+     FIX 2 (human: keys still dead in the "Sculpting_Senses Preview" window): the real cause was BP_Lobby's EnableInput
+     node: the DSL call `(Input|EnableInput (GetPlayerController 0))` wired the controller into the node's Target (self) pin
+     and left PlayerController empty, so input was enabled on the PlayerController, not the lobby (PIE: the lobby had no
+     InputComponent). Re-wired to the PlayerController pin; PIE now shows an EnhancedInputComponent on BP_Lobby_C_0.
+     GOTCHA: for EnableInput/DisableInput in the DSL pass the controller with a keyword or check the pins after writing.
   FLOOR VIEW WINDOW (2026-12-02, human: wants the floor projection in a dockable window that stays open between runs, like
      the side view). Projection/EUW_FloorView (black Border > ScaleBox ScaleToFit > Image with M_FloorProjectionUI, a UI
      material sampling RT_FloorProjection, brush 2048²). Built by Tools/build_floor_view.py. Open: right-click > Run Editor
