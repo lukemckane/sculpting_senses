@@ -193,9 +193,7 @@ Single source of truth. Initial values:
 | DwellSpeedCmPerSec / DwellMinSec | 12 / 1.2 | below this speed for this long = pause |
 | GazeConeDeg | 15 | entity counts as "looked at" inside this cone |
 | EntityHoverMinCm / MaxCm | 110 / 210 | entity height band |
-| LeadDurationSec | 60 | per entity before handoff (demo: 45) |
-| HandOffOverlapSec | 30 | after a handoff the previous entity keeps going (Leading) this long while the next one emerges/lures, then fades |
-| EntitySequence | [Monolith, Choir] | demo order; full later |
+| LeadDurationSec / HandOffOverlapSec / EntitySequence / StartDarknessSec | - | UNUSED since the SEQUENCER DIRECTOR (2026-12-04): entity timing lives in Director/LS_Experience |
 | MaxSculptureInstances | 6000 | hard cap across all piece types |
 | bUseVolumetricFog | false | volumetric fog needs lights; with emissive-only scenes it only darkens (see §7) |
 | FogDensity | 28 | dark fog: entities fade into black over ~1.5-4.5 m (v3, human: "black void, not realistic fog") |
@@ -408,7 +406,7 @@ Format: **ID: title** [size] → tasks → *Acceptance*.
 - Personality: bobbing, playful, orbits the participant at a short distance, quick small moves.
 - *Acceptance:* capture image shows a floating orb cloud; it bobs in PIE.
 
-**D5: Director (minimal)** [M]
+**D5: Director (minimal)** [M]  (SUPERSEDED 2026-12-04 by the SEQUENCER DIRECTOR: timing is keyed in Director/LS_Experience; see §9)
 - `BP_ExperienceDirector`: on Start: reset sculpture, wait ~5 s in darkness, then for each
   entity in EntitySequence: spawn at an inset-bound point ~2 m from the participant → Emerging →
   Luring until looked at (or 10 s) → Leading for LeadDurationSec → HandingOff (next entity
@@ -681,8 +679,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** 2026-12-04 session at 27% used when the sequencer work started.
-**IN PROGRESS:** SEQUENCER DIRECTOR (2026-12-04): LS_Experience drives entity on/off via Director bool tracks; length = DA ExperienceDurationSec; old phase machine replaced. Uncommitted until done.
-Previous: Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
+**IN PROGRESS:** none. SEQUENCER DIRECTOR done (PIE-verified; needs a VR run): edit Director/LS_Experience to lay out the show. Before that: Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -704,8 +701,14 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
 1. Quest + Link CABLE to the PC; Quest: Quick Settings → Quest Link → Launch. Boundary = the taped 15×15 ft area. Stand at its
    CENTRE facing "forward" (+X) and recentre (hold the Meta button). Room: dim but not pitch black (the cameras need some light).
 2. Windows: extend the desktop to the projector. Open the Unreal project (L_Experience opens automatically).
-3. Content Browser → Sculpt/Core/DA_ExperienceSettings: bUseFakeParticipant = OFF, bAutoStart = OFF (lobby waits for P), ExperienceDurationSec 180,
-   LeadDurationSec 70 (demo values; full piece = 420/60), bShowDebugBounds = OFF for visitors (ON while setting up). Save.
+3. Content Browser → Sculpt/Core/DA_ExperienceSettings: bUseFakeParticipant = OFF, bAutoStart = OFF (lobby waits for P),
+   ExperienceDurationSec = run length (the run ends here), bShowDebugBounds = OFF for visitors (ON while setting up). Save.
+3b. TIMELINE: Content Browser → Sculpt/Director/LS_Experience (double-click opens Sequencer). Rows under "Director":
+   MonolithActive … MurmurationActive. A key ON = that entity spawns ~2 m from the participant, emerges, lures (until looked
+   at or LureTimeoutSec) and then leads; a key OFF = it fades out. Turn it ON again later = a fresh one comes back. Several
+   can be ON together. Add keys: select a row, move the playhead, press Enter (or the + key button), tick/untick the value.
+   After changing ExperienceDurationSec, re-run Tools/build_experience_sequence.py (run_python exec) to move the end marker;
+   it keeps your keys. Scrubbing in the editor shows nothing (entities only exist during Play).
 4. Level viewport: Ctrl+R (Realtime off). Play dropdown (⋮) → VR Preview. The PC mirror (spectator) window should show the
    top-down sculpture "painting" on black. Drag that window to the projector and maximise it.
 4b. Side screen (live sculpture side view): Content Browser > Sculpt/Sculpture/EUW_SculptureView > right-click > Run Editor
@@ -725,8 +728,8 @@ Check the log/screen for "[Sculpt] RECENTER" / "PLAY" if unsure.)
    Fit headphones/SubPack, headset and both controllers. Guide them to the taped centre, facing forward.
 7. Press **R** = RECENTER (ResetOrientationAndPosition): the logo should now be straight ahead and level. If it isn't,
    re-face them and press R again. Say: "Walk slowly. Follow whatever draws you. Pause whenever you like."
-8. Press **P** = PLAY. The logo fades out (1.5 s), then about 5 s of darkness, the Monolith, the overlap, the Choir, and the end
-   at 3 min. P is ignored while a run is going. **End** = stop the run early (same as the natural end).
+8. Press **P** = PLAY. The logo fades out (1.5 s) and LS_Experience plays from 0; entities come and go on its keys; the run
+   ends at ExperienceDurationSec. P is ignored while a run is going. **End** = stop the run early (same as the natural end).
 9. At the end everything fades and the logo returns after ReturnDelaySec (5 s), which is the lobby again. Take the headset off.
    The floor painting and side view keep the finished sculpture until the next P (which clears it).
 10. Next person: back to 6. No need to stop Play between participants.
@@ -945,6 +948,22 @@ Check the log/screen for "[Sculpt] RECENTER" / "PLAY" if unsure.)
      and left PlayerController empty, so input was enabled on the PlayerController, not the lobby (PIE: the lobby had no
      InputComponent). Re-wired to the PlayerController pin; PIE now shows an EnhancedInputComponent on BP_Lobby_C_0.
      GOTCHA: for EnableInput/DisableInput in the DSL pass the controller with a keyword or check the pins after writing.
+  SEQUENCER DIRECTOR (2026-12-04, human: control the whole run from a Sequencer timeline; ExperienceDurationSec stays the
+     length). Director/LS_Experience (Tools/build_experience_sequence.py; re-run safe: syncs the playback range to the DA and
+     adds missing tracks, keeps keys; sys.seq_rebuild = True to reseed) possesses the level's Director and has one bool track
+     per entity on new Director vars MonolithActive … MurmurationActive (category Sequencer, Expose to Cinematics via
+     BlueprintEditorLibrary.set_blueprint_variable_expose_to_cinematics). Seed = the old demo: Monolith 5-115 s, Choir 85-175 s.
+     Director rewrite: StartExperience (reset as before, flags false, Phase 1, KillSeq, CreateLevelSequencePlayer(Sequence) →
+     SeqActor/SeqPlayer, SetPlayRange(Seconds) 0..ExperienceDurationSec, Play). EventTick Phase 1: ExpTime += dt, SyncAll,
+     LeadTick, Finish at ExperienceDurationSec; always CleanupDormant. SyncAll: per type (TmpType = ByteToEnum E_EntityType 1-6;
+     the NewEnumeratorN literal names do NOT match the values, don't use them) SyncEntity(bWant = flag): finds the live
+     (not Fading/Dormant) entity of that type → spawn via SpawnEntity (old SpawnNext placement: ChooseSpawnAngle away from
+     Current, EntityClasses map) / Fading when the flag drops / Luring → Leading when looked at or GameTimeSinceCreation ≥
+     LureTimeoutSec + EntityFadeInSec. LeadTick: recorder LeadEntity = the NEWEST Leading entity (also Current), else None.
+     CleanupDormant destroys entities that have faded to Dormant (> 3 s old). Finish: all Fading, generator off, KillSeq, Phase 5.
+     Removed: SpawnNext, BeginLead, HandOff, HandOffOverlap, OverlapTick (the Phase 2-4 machine). Phases now 0 lobby / 1 run /
+     5 done (Lobby logic unchanged). PIE (slomo 2, test keys M 2-20 + 40-60, C 15-50, T 25-35): Cue ON/OFF and Leading lines in
+     order, Monolith came back as a new actor, dormant ones cleaned up, run ended at 180 s → lobby. Seed restored after.
   FLOOR VIEW WINDOW (2026-12-02, human: wants the floor projection in a dockable window that stays open between runs, like
      the side view). Projection/EUW_FloorView (black Border > ScaleBox ScaleToFit > Image with M_FloorProjectionUI, a UI
      material sampling RT_FloorProjection, brush 2048²). Built by Tools/build_floor_view.py. Open: right-click > Run Editor
