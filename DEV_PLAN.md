@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** session ended ~90% used. Next session: ask for /usage.
-**IN PROGRESS:** none. EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
+**IN PROGRESS:** none. Lobby + R/P/End play loop built (needs a VR check). Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
 generator "Branch" piece + DT row.
@@ -703,7 +703,7 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
 1. Quest + Link CABLE to the PC; Quest: Quick Settings → Quest Link → Launch. Boundary = the taped 15×15 ft area. Stand at its
    CENTRE facing "forward" (+X) and recentre (hold the Meta button). Room: dim but not pitch black (the cameras need some light).
 2. Windows: extend the desktop to the projector. Open the Unreal project (L_Experience opens automatically).
-3. Content Browser → Sculpt/Core/DA_ExperienceSettings: bUseFakeParticipant = OFF, bAutoStart = ON, ExperienceDurationSec 180,
+3. Content Browser → Sculpt/Core/DA_ExperienceSettings: bUseFakeParticipant = OFF, bAutoStart = OFF (lobby waits for P), ExperienceDurationSec 180,
    LeadDurationSec 70 (demo values; full piece = 420/60), bShowDebugBounds = OFF for visitors (ON while setting up). Save.
 4. Level viewport: Ctrl+R (Realtime off). Play dropdown (⋮) → VR Preview. The PC mirror (spectator) window should show the
    top-down sculpture "painting" on black. Drag that window to the projector and maximise it.
@@ -717,15 +717,16 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
    Saved/SaveGames/ProjectorCalibration.sav, loaded automatically next time). The image always keeps its square aspect and
    can't go past the window edge. Then walk toward one wall; the painting should grow toward the same wall. If it grows the
    wrong way, stop Play and change ProjectionYawDeg (90° steps) in the DA.
-*Each participant*
-6. Fit headphones/SubPack, headset, both controllers. Guide them to the centre, facing forward. Say: "Walk slowly. Follow
-   whatever draws you. Pause whenever you like. You'll be guided."
-7. Click the VR Preview/mirror window to focus it and press **R**. That runs about 5 s of darkness, then the Monolith emerges, lures
-   (look at it) and leads, then hands off to the Choir, which leads, and the piece ends at 3 min (everything fades and the painting
-   freezes on the floor).
-8. Optional: capture the floor painting for them (Win+Shift+S on the projector window).
-9. Take the headset off, then press **R** to reset for the next person (this clears the painting and starts the darkness again). Or stop
-   Play and start VR Preview again if anything looks wrong.
+*Each participant* (operator keys go to the VR Preview/mirror window: click it once to focus it)
+6. Play starts in the LOBBY: the play space with the logo large and centred 4.5 m ahead at eye height (BP_Lobby).
+   Fit headphones/SubPack, headset and both controllers. Guide them to the taped centre, facing forward.
+7. Press **R** = RECENTER (ResetOrientationAndPosition): the logo should now be straight ahead and level. If it isn't,
+   re-face them and press R again. Say: "Walk slowly. Follow whatever draws you. Pause whenever you like."
+8. Press **P** = PLAY. The logo fades out (1.5 s), then about 5 s of darkness, the Monolith, the overlap, the Choir, and the end
+   at 3 min. P is ignored while a run is going. **End** = stop the run early (same as the natural end).
+9. At the end everything fades and the logo returns after ReturnDelaySec (5 s), which is the lobby again. Take the headset off.
+   The floor painting and side view keep the finished sculpture until the next P (which clears it).
+10. Next person: back to 6. No need to stop Play between participants.
 *Fallbacks*
 - No projector: show the mirror window on the laptop screen.
 - Mirror shows the eye view instead of the painting: open Sculpt/Projection/RT_FloorProjection (double-click; it updates live
@@ -917,6 +918,21 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      and branches back). Same materials as the projection (concrete, bubbles); a white "clay" look like the concept render
      would need its own material set (not done). Cost: one more scene capture every frame. Captures:
      Docs/progress/SideView_live.png, SideView_window.png.
+  LOBBY / PLAY LOOP (2026-12-04, human: launch once, recenter + play per participant, return to a lobby at the end).
+     Logo option A (monolith + bubbles, placeholder): Tools/make_logo.py → Docs/logo/Logo_A_Monolith.png (1024², transparent)
+     → Tools/build_lobby.py: Lobby/T_Logo, M_Logo (unlit translucent two-sided, fog off via use_translucency_vertex_fog=False,
+     Opacity param × alpha), BP_Lobby (Actor + Logo Plane). BP_Lobby: BeginPlay EnableInput + PlaceLogo (rel. loc
+     LogoDistanceCm 450, 0, LogoHeightCm 165; rot MakeRotator(roll 90, pitch 0, yaw 90) because Plane UV U=+X, V=+Y;
+     scale LogoSizeCm 220 / 100); LobbyTick fades the logo (FadeSec 1.5) in when Director.Phase == 0, or Phase == 5 for
+     ≥ ReturnDelaySec 5 (EndTimer), out otherwise (SetScalarParameterValueOnMaterials + visibility). Keys: R → OnRecenter
+     (HMD ResetOrientationAndPosition), P → OnPlay (Director.StartExperience only in Phase 0/5), End → OnAbort
+     (Director.Finish in Phase 1-4). Director: new SpawnLobby (SpawnActorFromClass at its location) after the BeginPlay
+     print; its old R = restart key event was deleted; DA bAutoStart = false (Phase 0 = lobby). The map is untouched (lobby
+     is spawned). PIE-tested: lobby (opacity 1) → P → logo out, phase 1 → P mid-run ignored → End → phase 5 → logo back
+     after ~6.5 s, Monolith dormant → R ok → P restarts (phase 1, exp 0). Logo checked in a capture from (0,0,165): upright,
+     centred, unaffected by fog. NOTE: one debugging PIE session logged "Accessed None … PlaySpace" from the generator's
+     AddSample after P; a fresh session did not (likely my capture/tick tampering). Watch for it. [HUMAN] VR check: logo
+     straight ahead after R, size/height/distance OK.
   FLOOR VIEW WINDOW (2026-12-02, human: wants the floor projection in a dockable window that stays open between runs, like
      the side view). Projection/EUW_FloorView (black Border > ScaleBox ScaleToFit > Image with M_FloorProjectionUI, a UI
      material sampling RT_FloorProjection, brush 2048²). Built by Tools/build_floor_view.py. Open: right-click > Run Editor
