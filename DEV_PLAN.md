@@ -717,7 +717,9 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
    Saved/SaveGames/ProjectorCalibration.sav, loaded automatically next time). The image always keeps its square aspect and
    can't go past the window edge. Then walk toward one wall; the painting should grow toward the same wall. If it grows the
    wrong way, stop Play and change ProjectionYawDeg (90° steps) in the DA.
-*Each participant* (operator keys go to the VR Preview/mirror window: click it once to focus it)
+*Each participant* (operator keys ONLY reach the game while the VR Preview/mirror window has keyboard focus: click it once
+after launching and after touching any other window (EUW tabs, editor). Clicking it captures the mouse; Shift+F1 frees it.
+Check the log/screen for "[Sculpt] RECENTER" / "PLAY" if unsure.)
 6. Play starts in the LOBBY: the play space with the logo large and centred 4.5 m ahead at eye height (BP_Lobby).
    Fit headphones/SubPack, headset and both controllers. Guide them to the taped centre, facing forward.
 7. Press **R** = RECENTER (ResetOrientationAndPosition): the logo should now be straight ahead and level. If it isn't,
@@ -933,6 +935,10 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
      centred, unaffected by fog. NOTE: one debugging PIE session logged "Accessed None … PlaySpace" from the generator's
      AddSample after P; a fresh session did not (likely my capture/tick tampering). Watch for it. [HUMAN] VR check: logo
      straight ahead after R, size/height/distance OK.
+     FIX (same day, human VR test: "R didn't work, the sculpture started without P"): the log showed no RECENTER (keyboard
+     focus was on another window) and no START. The generator sets Running = true in its own BeginPlay (auto-start used to
+     hide that), so it traced the walk in the lobby. LobbyTick now sets Generator.Running = false while Director.Phase == 0;
+     StartExperience turns it on. PIE: lobby Running false / 0 trunk → P → Running true.
   FLOOR VIEW WINDOW (2026-12-02, human: wants the floor projection in a dockable window that stays open between runs, like
      the side view). Projection/EUW_FloorView (black Border > ScaleBox ScaleToFit > Image with M_FloorProjectionUI, a UI
      material sampling RT_FloorProjection, brush 2048²). Built by Tools/build_floor_view.py. Open: right-click > Run Editor
