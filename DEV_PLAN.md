@@ -193,6 +193,7 @@ Single source of truth. Initial values:
 | DwellSpeedCmPerSec / DwellMinSec | 12 / 1.2 | below this speed for this long = pause |
 | GazeConeDeg | 15 | entity counts as "looked at" inside this cone |
 | EntityHoverMinCm / MaxCm | 110 / 210 | entity height band |
+| bTestingMode | false | TESTING: right Touch controller A = recenter (like R), B = play (like P), lobby only. Keep OFF for visitors |
 | LeadDurationSec / HandOffOverlapSec / EntitySequence / StartDarknessSec | - | UNUSED since the SEQUENCER DIRECTOR (2026-12-04): entity timing lives in Director/LS_Experience |
 | MaxSculptureInstances | 6000 | hard cap across all piece types |
 | bUseVolumetricFog | false | volumetric fog needs lights; with emissive-only scenes it only darkens (see §7) |
@@ -723,7 +724,8 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
    wrong way, stop Play and change ProjectionYawDeg (90° steps) in the DA.
 *Each participant* (operator keys ONLY reach the game while the "Sculpting_Senses Preview" window (the VR mirror) has keyboard focus: click it once
 after launching and after touching any other window (EUW tabs, editor). Clicking it captures the mouse; Shift+F1 frees it.
-Check the log/screen for "[Sculpt] RECENTER" / "PLAY" if unsure.)
+Check the log/screen for "[Sculpt] RECENTER" / "PLAY" if unsure. Solo testing: tick DA bTestingMode and use the RIGHT
+controller: A = recenter, B = play; untick it before visitors.)
 6. Play starts in the LOBBY: the play space with the logo large and centred 4.5 m ahead at eye height (BP_Lobby).
    Fit headphones/SubPack, headset and both controllers. Guide them to the taped centre, facing forward.
 7. Press **R** = RECENTER (ResetOrientationAndPosition): the logo should now be straight ahead and level. If it isn't,
@@ -948,6 +950,11 @@ Check the log/screen for "[Sculpt] RECENTER" / "PLAY" if unsure.)
      and left PlayerController empty, so input was enabled on the PlayerController, not the lobby (PIE: the lobby had no
      InputComponent). Re-wired to the PlayerController pin; PIE now shows an EnhancedInputComponent on BP_Lobby_C_0.
      GOTCHA: for EnableInput/DisableInput in the DSL pass the controller with a keyword or check the pins after writing.
+  TESTING MODE (2026-12-04, human: drive R/P from the controller when testing alone). BP_ExperienceSettings.bTestingMode
+     (Settings category, instance editable, DA = false). BP_Lobby.PadTick (called after LobbyTick in EventTick): if
+     Director.Settings.bTestingMode → WasInputKeyJustPressed(PC0, OculusTouch_Right_A_Click) → OnRecenter, ..._B_Click → OnPlay.
+     Polling instead of key events because the OpenXR Touch keys are not in the BP node database (they are valid FKeys:
+     "Oculus Touch (R) A Press"). PIE smoke test clean; real button presses = [HUMAN] VR check.
   SEQUENCER DIRECTOR (2026-12-04, human: control the whole run from a Sequencer timeline; ExperienceDurationSec stays the
      length). Director/LS_Experience (Tools/build_experience_sequence.py; re-run safe: syncs the playback range to the DA and
      adds missing tracks, keeps keys; sys.seq_rebuild = True to reseed) possesses the level's Director and has one bool track
