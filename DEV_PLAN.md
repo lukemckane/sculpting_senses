@@ -680,7 +680,7 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** 2026-12-04 session at 27% used when the sequencer work started.
-**IN PROGRESS:** FACET V3 (human request): glass material (new M_FacetGlass/M_FacetGlassEdge, old Mirror materials untouched), shards burst apart and re-form at a new spot beside/behind the participant, misaligned until the participant walks to the new sweet spot and looks (aligned + looked at → next hop, otherwise it stays still), and shards shake/spin when the participant is close. All in BP_Entity_Facet (BP_EntityBase untouched; Facet pins its own location every tick).
+**IN PROGRESS:** none. FACET V3 done (glass look + shatter/hop/re-align + proximity shake; PIE-verified, needs a headset look; see FACET V3 in the log). Next: the human picks the next entity to develop.
 **Before that:** SEQUENCER DIRECTOR done (PIE-verified; needs a VR run): edit Director/LS_Experience to lay out the show. Before that: Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
@@ -951,6 +951,35 @@ controller: A = recenter, B = play; untick it before visitors.)
      and left PlayerController empty, so input was enabled on the PlayerController, not the lobby (PIE: the lobby had no
      InputComponent). Re-wired to the PlayerController pin; PIE now shows an EnhancedInputComponent on BP_Lobby_C_0.
      GOTCHA: for EnableInput/DisableInput in the DSL pass the controller with a keyword or check the pins after writing.
+  FACET V3 (2026-12-05, human: "look more like glass; when it moves the pieces split apart and re-form beside/behind the
+     player, misaligned; lining them up by looking is the trigger to move on, otherwise it stays still; shake/spin when close").
+     LOOK: Tools/build_facet_glass.py → Entities/Materials/M_FacetGlass (unlit translucent two-sided, refraction IOR 1.12,
+     ice body BodyI, dispersive Fresnel rim RimI with per-channel exponents, "window band" + sheen streaks + key glints off the
+     reflection vector, opacity rises at grazing angles) and M_FacetGlassEdge (EdgeI 2, green-white cut edge). Both read MPC
+     FacetColor/FacetPresence/FacetGlow. Assigned per shard component in FacetInit (elements 0 Face / 1 Edge), so the mesh assets
+     and M_MirrorFace/M_MirrorEdge are untouched. Builder rebuilds IN PLACE (delete_all_material_expressions leaves orphans, so
+     it also deletes each remaining expression).
+     BEHAVIOUR (all in BP_Entity_Facet; BP_EntityBase untouched): EventOnEntityTick → FacetTick only; OnEntityBeginPlay's loop
+     Completed → FacetInit. FacetTick pins the actor to FacetHome every tick (overrides the base Lure/MoveStep, so it only
+     moves when it hops). Alignment is measured along FacetYaw (not the room centre any more); FacetDist is the anamorphic D.
+     Aligned (>= AlignTrigger 0.8) + bLookedAt + state Luring/Leading for AlignHoldSec 0.8 → StartHop: HopSec 3.2 smoothstep
+     move of home/yaw/dist while Explode = sin(πt) pushes every shard outward (×(1+ExplodeMul 3)), lifts it ±ExplodeUpCm 60,
+     spins it 540°×Explode and tumbles fully; at t=1 it is re-formed. PickSpot: new home = participant + HopDistCm 230 (±15%)
+     at 90–165° from the old direction, both sides tried, the one farther from the participant after ClampToInset wins; the
+     new sweet spot = participant + SweetOffsetCm 130 swung 55–90° SIDEWAYS (both sides, farther wins), so the participant
+     always has to walk ~1.3 m; FacetYaw points home → sweet spot, FacetDist = max(dist, MinSweetDistCm 160). Proximity:
+     ShakeAmt eases to 1 inside ShakeRadiusCm 110 (full at 40%): position jitter ShakeCm 4 + rotation jitter ShakeDeg 14 and
+     in-plane spin SpinDegPerSec 240 (±1 per shard), unwinding to 0 when the participant leaves. TumbleDeg now 40. Glow flashes
+     +1.5 during the shatter. Voice pitch via ApplyPitch (CallFunction node created with declaring_class AudioComponent, NOT
+     the ambiguous DSL setter). Director: the six <Entity>Active flags are now instance editable (needed to drive them from
+     Python tests; the sequence still writes them during a run).
+     PIE-verified (desktop, camera teleported): aligned view from the sweet spot = round cracked mirror; aligned + looked →
+     "[Sculpt] Facet aligned: shatter + hop" → re-formed 2–2.5 m away beside/behind with alignment 0 and the sweet spot 130 cm
+     sideways; second/third hops OK; inside → shake 1, spin builds, unwinds when away; no runtime errors. Off-axis capture:
+     glass faces with sheen + glassy edges. NEEDS a headset look (glass brightness, hop speed, how findable the sweet spot is).
+     Test harness: scratchpad ftest.py (spawn via Director SyncAll with FacetActive, modes sweet/inside/away/status) +
+     AutomationLibrary.take_high_res_screenshot (PIE view → Saved/Screenshots/WindowsEditor). CaptureViewport/CaptureEditorImage
+     only see the editor world, and Python can't finish a deferred spawn in the game world.
   TESTING MODE (2026-12-04, human: drive R/P from the controller when testing alone). BP_ExperienceSettings.bTestingMode
      (Settings category, instance editable, DA = false). BP_Lobby.PadTick (called after LobbyTick in EventTick): if
      Director.Settings.bTestingMode → WasInputKeyJustPressed(PC0, OculusTouch_Right_A_Click) → OnRecenter, ..._B_Click → OnPlay.
