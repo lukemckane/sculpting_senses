@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 
 **Session budget:** 2026-12-04 session at 27% used when the sequencer work started.
 **Session budget:** 2026-12-05 session started at 0% usage.
-**IN PROGRESS:** none. FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
+**IN PROGRESS:** none. FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
 **Before that:** SEQUENCER DIRECTOR done (PIE-verified; needs a VR run): edit Director/LS_Experience to lay out the show. Before that: Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
@@ -952,6 +952,15 @@ controller: A = recenter, B = play; untick it before visitors.)
      and left PlayerController empty, so input was enabled on the PlayerController, not the lobby (PIE: the lobby had no
      InputComponent). Re-wired to the PlayerController pin; PIE now shows an EnhancedInputComponent on BP_Lobby_C_0.
      GOTCHA: for EnableInput/DisableInput in the DSL pass the controller with a keyword or check the pins after writing.
+  FACET SHARD OFFSET (2026-12-05, human: "spawn the shards with the same offset logic as the other entities, but not the
+     rings"). AddShard now places trunk shards like AddBox: yaw = TmpLookYaw ± LookSpreadDeg, horizontal distance
+     random 0.35..1 x the rule's OffsetRadiusCm (Facet row 40), at the sample's height. The DSL binds the rule with
+     (bind (r_ent r_kind r_every r_count r_smin r_smax r_off r_dwell r_conn) (BreakSPieceRule rule)), which picks up
+     OffsetRadiusCm correctly. Rings stay centred on PrevTrunkPt. FacetTrunkGapCm is now unused. PIE: 12 shards r 15.7..37.7 cm, dz 0,
+     yaw within ±22° of the look yaw, side copy == floor copy; ring centroid offset 0.00 (floor and side).
+     GOTCHA: a "prune pure nodes by str(node) reachability" pass deleted live nodes (the str of a connected pin's node
+     doesn't match find_nodes' str), and the compile still PASSED because unlinked float pins fall back to defaults.
+     Fix: delete every non-entry node in the function, then write_graph_dsl from source.
   FACET FLOOR GLASS (2026-12-05, human: "floor-projection shards use the new glass material, the rings face upward like
      before but only on the floor; scale down the facet shards on floor and sculpture"). build_facet_glass.py now also
      builds M_SculptFacetGlass/-Edge: the entity glass with Tint (vector param), per-instance custom data 0 as presence and
