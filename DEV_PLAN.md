@@ -680,7 +680,8 @@ checklist into a show-run checklist.
 ## 9. Session Handoff (rewrite at every wrap-up)
 
 **Session budget:** 2026-12-04 session at 27% used when the sequencer work started.
-**IN PROGRESS:** none. FACET V3 done (glass look + shatter/hop/re-align + proximity shake; PIE-verified, needs a headset look; see FACET V3 in the log). Next: the human picks the next entity to develop.
+**Session budget:** 2026-12-05 session started at 0% usage.
+**IN PROGRESS:** none. FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
 **Before that:** SEQUENCER DIRECTOR done (PIE-verified; needs a VR run): edit Director/LS_Experience to lay out the show. Before that: Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
@@ -951,6 +952,33 @@ controller: A = recenter, B = play; untick it before visitors.)
      and left PlayerController empty, so input was enabled on the PlayerController, not the lobby (PIE: the lobby had no
      InputComponent). Re-wired to the PlayerController pin; PIE now shows an EnhancedInputComponent on BP_Lobby_C_0.
      GOTCHA: for EnableInput/DisableInput in the DSL pass the controller with a keyword or check the pins after writing.
+  FACET SCULPT PIECES (2026-12-05, human: "use the new shard geo in the sculpture; spawn shards ON the trunk, scale by
+     proximity, gaze drives how often; when the shards align, a ring of shards around the trunk with radius from how close
+     the player was"). Tools/build_facet_sculpt.py adds to BP_SculptureGenerator 12 ISM pairs ISM_Facet00..11 (projection,
+     MI_SculptConcrete2S, 1 custom-data float) + ISM_SideFacet00..11 (side view, MI_SculptMarble2S), one SM_MirrorShard each
+     (meshes 0,1,2,6,7,10,11,13,16,19,26,33). The shard meshes have ZERO thickness, hence the two-sided MIs (base property
+     override) and shards are always tilted so they read from above (projection) and from the side. CDO FacetExtentMap =
+     each main component's mesh size (the DSL can't break an FBox). Generator (category Facet): FacetSetup (end of
+     BeginPlay; gathers FacetISMs/SideFacetISMs/FacetExtents by component name, adds the side ones to SideCapture's
+     show-only list; the floor projector already shows every generator ISM without Side/Trunk/Stem in its name);
+     FacetReset (end of ResetSculpture); PlaceFacetShard(Pos, Rot, Size) (random shard mesh, scaled to Size, same transform
+     into the side copy, counts toward MaxSculptureInstances). AddShard ("Shard" kind = Facet only) REWRITTEN: gaze factor
+     g from ComputeGaze's TmpOpacity → FacetAccum += lerp(FacetRateAway 0.04, FacetRateLook 0.25, g) × dwell mul (capped
+     1.5); each whole unit places ONE shard on the trunk at Pt: radial offset FacetTrunkGapCm 2 + 0.3·size, size =
+     FacetSize 18–45 cm × TmpDistMul (ScaleNear 1.6 near → ScaleFar 0.5 far = proximity), a fin tilted
+     FacetTilt 25–65° about its radial axis, random in-plane spin. DT_PieceRules Facet row now every 1 sample × 1 (the
+     accumulator decides). ALIGN EVENT: BP_Entity_Facet.StartHop → generator AddFacetRing(DistCm = participant↔Facet
+     distance): RingCount 10 shards around the current trunk point (TmpPt), radius lerp(RingRadiusMinCm 15, RingRadiusMaxCm
+     60) over RingDistNearCm 100..RingDistFarCm 350 (closer = tighter ring), tilted RingTiltDeg 55 like a crown, size
+     RingShardSizeCm 22 ±20%. PIE (slomo 4, ~7 samples/s): looking ≈ 0.4–0.6 shards/sample vs ≈ 0.1 looking away; align at
+     183 cm → ring r 29.9, at 309 cm → r 52.6; side copies match 1:1. Captures: Docs/progress/E3_facet_sculpt_floor.png
+     (rings around trunk clusters), E3_facet_sculpt_side.png. GOTCHAS: (a) re-running write_graph_dsl on an existing
+     function can leave the OLD node chain behind, hanging off a shared pure getter (not an orphan, but unreachable by
+     exec). Cleanup used: delete impure nodes not exec-reachable from the entry, then nodes outside the entry's connected
+     subgraph (did this for every Facet/generator function touched this session; both BPs compile clean with
+     warnings-as-errors). (b) The editor .log file lags many minutes behind, so new PrintStrings may not show in
+     GetLogEntries yet. Check state directly. (c) A paused Level Sequence still writes its bool tracks: tests call
+     Director KillSeq, then set FacetActive.
   FACET V3 (2026-12-05, human: "look more like glass; when it moves the pieces split apart and re-form beside/behind the
      player, misaligned; lining them up by looking is the trigger to move on, otherwise it stays still; shake/spin when close").
      LOOK: Tools/build_facet_glass.py → Entities/Materials/M_FacetGlass (unlit translucent two-sided, refraction IOR 1.12,
