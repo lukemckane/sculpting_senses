@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 
 **Session budget:** 2026-12-04 session at 27% used when the sequencer work started.
 **Session budget:** 2026-12-05 session started at 0% usage.
-**IN PROGRESS:** none. FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
+**IN PROGRESS:** none. FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
 **Before that:** SEQUENCER DIRECTOR done (PIE-verified; needs a VR run): edit Director/LS_Experience to lay out the show. Before that: Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
@@ -952,6 +952,12 @@ controller: A = recenter, B = play; untick it before visitors.)
      and left PlayerController empty, so input was enabled on the PlayerController, not the lobby (PIE: the lobby had no
      InputComponent). Re-wired to the PlayerController pin; PIE now shows an EnhancedInputComponent on BP_Lobby_C_0.
      GOTCHA: for EnableInput/DisableInput in the DSL pass the controller with a keyword or check the pins after writing.
+  FACET FINGER RING (2026-12-05, human: "the ring goes around the trunk like a ring on a finger, its circle's normal =
+     the trunk direction"). AddFacetRing now reads the last ISM_Trunk instance's up axis (FacetTrunkISM, stored by
+     FacetSetup) into TmpRingAxis, builds the ring frame with MakeRotFromZ(axis) (TmpRingRot) and places RingCount shards
+     at PrevTrunkPt + fwd*cos(a)*r + right*sin(a)*r. Shard rotation = Combine(spin ±15, (RingTiltDeg, 0, a+90)) in the ring
+     frame; RingTiltDeg default 90 = shards lie flat along the band. PIE check on a sloped segment (axis 0.8,0.6,0.1):
+     all 10 shards at exactly r from the centre, 0.00 offset along the axis, shard normals ⟂ the axis.
   FACET SCULPT PIECES (2026-12-05, human: "use the new shard geo in the sculpture; spawn shards ON the trunk, scale by
      proximity, gaze drives how often; when the shards align, a ring of shards around the trunk with radius from how close
      the player was"). Tools/build_facet_sculpt.py adds to BP_SculptureGenerator 12 ISM pairs ISM_Facet00..11 (projection,
