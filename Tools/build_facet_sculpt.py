@@ -1,6 +1,7 @@
 """Editor-only builder (run via run_python / exec): FACET pieces in the sculpture use the real mirror-shard meshes.
 
-  BP_SculptureGenerator gets 12 ISM components ISM_Facet00..11 (projection: concrete, 1 custom-data float like ISM_Box) and
+  BP_SculptureGenerator gets 12 ISM components ISM_Facet00..11 (floor projection: the glass M_SculptFacetGlass/-Edge from
+  build_facet_glass.py, 1 custom-data float = presence) and
   12 side-view copies ISM_SideFacet00..11 (marble). Each pair uses one SM_MirrorShard_XX (FACET_MESHES below). The floor projector
   shows every generator ISM whose name has no "Side"/"Trunk"/"Stem", so the main ones appear in the projection automatically; the
   side ones are added to the side capture in SetupSideView. FacetExtentMap (CDO) = each main component's mesh size. The shard meshes are flat (zero thickness), so both use TWO-SIDED
@@ -33,8 +34,9 @@ def two_sided_mi(parent_path, name):
 
 
 def main():
-    concrete = two_sided_mi('/Game/Sculpt/Sculpture/M_SculptConcrete', 'MI_SculptConcrete2S')
     marble = two_sided_mi('/Game/Sculpt/Sculpture/M_SculptMarble', 'MI_SculptMarble2S')
+    glass = [unreal.load_asset('/Game/Sculpt/Entities/Materials/M_SculptFacetGlass'),
+             unreal.load_asset('/Game/Sculpt/Entities/Materials/M_SculptFacetGlassEdge')]
     bp = unreal.load_asset(GEN)
     sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
     lib = unreal.SubobjectDataBlueprintFunctionLibrary
@@ -46,7 +48,7 @@ def main():
     root = handles[0]
     for i, mesh_i in enumerate(FACET_MESHES):
         mesh = unreal.load_asset(SHARDS.format(mesh_i))
-        for prefix, mat, cd in (('ISM_Facet', concrete, 1), ('ISM_SideFacet', marble, 0)):
+        for prefix, mats, cd in (('ISM_Facet', glass, 1), ('ISM_SideFacet', [marble, marble], 0)):
             name = f'{prefix}{i:02d}'
             h = by_name.get(name)
             if h is None:
@@ -56,7 +58,7 @@ def main():
                 sub.rename_subobject(h, unreal.Text(name))
             c = lib.get_object(lib.get_data(h))
             c.set_editor_property('static_mesh', mesh)
-            c.set_editor_property('override_materials', [mat, mat])
+            c.set_editor_property('override_materials', mats)
             c.set_editor_property('num_custom_data_floats', cd)
             c.set_editor_property('visible_in_scene_capture_only', True)
             c.set_editor_property('cast_shadow', False)

@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 
 **Session budget:** 2026-12-04 session at 27% used when the sequencer work started.
 **Session budget:** 2026-12-05 session started at 0% usage.
-**IN PROGRESS:** none. FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
+**IN PROGRESS:** none. FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
 **Before that:** SEQUENCER DIRECTOR done (PIE-verified; needs a VR run): edit Director/LS_Experience to lay out the show. Before that: Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
@@ -952,6 +952,19 @@ controller: A = recenter, B = play; untick it before visitors.)
      and left PlayerController empty, so input was enabled on the PlayerController, not the lobby (PIE: the lobby had no
      InputComponent). Re-wired to the PlayerController pin; PIE now shows an EnhancedInputComponent on BP_Lobby_C_0.
      GOTCHA: for EnableInput/DisableInput in the DSL pass the controller with a keyword or check the pins after writing.
+  FACET FLOOR GLASS (2026-12-05, human: "floor-projection shards use the new glass material, the rings face upward like
+     before but only on the floor; scale down the facet shards on floor and sculpture"). build_facet_glass.py now also
+     builds M_SculptFacetGlass/-Edge: the entity glass with Tint (vector param), per-instance custom data 0 as presence and
+     a Glow param instead of the MPC (the pieces outlive the entity), no refraction, brighter body/rim, and
+     used_with_instanced_static_meshes ON (GOTCHA: without that flag ISM instances of a new material draw NOTHING in PIE).
+     build_facet_sculpt.py puts them on ISM_Facet00..11 (side copies stay marble). PlaceFacetShard(Pos, Rot, Size,
+     FloorPos, FloorRot): the floor ISM gets FloorPos/FloorRot, the side ISM Pos/Rot. AddShard passes the same transform to
+     both (TmpFacetPos/TmpFacetRot so the random values are drawn once). AddFacetRing: side = finger ring (below), floor =
+     flat circle at the ring centre's height, shards tilted RingFloorTiltDeg (55). Sizes: FacetSizeMin/Max 18/45 -> 10/25 cm,
+     RingShardSizeCm 22 -> 12. PIE: floor ring dz 0 / normal.z 0.57, side ring 0.00 along the trunk axis; floor capture
+     shows icy glass shards (Docs/progress/E3_facet_glass_floor.png, E3_facet_finger_ring_side.png).
+     GOTCHA: building/saving the new material in ONE run_python call froze the editor (Not Responding, idle CPU, no
+     dialog; had to kill it). Creating, recompiling and saving in separate calls worked.
   FACET FINGER RING (2026-12-05, human: "the ring goes around the trunk like a ring on a finger, its circle's normal =
      the trunk direction"). AddFacetRing now reads the last ISM_Trunk instance's up axis (FacetTrunkISM, stored by
      FacetSetup) into TmpRingAxis, builds the ring frame with MakeRotFromZ(axis) (TmpRingRot) and places RingCount shards

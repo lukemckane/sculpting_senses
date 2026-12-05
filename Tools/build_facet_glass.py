@@ -8,6 +8,12 @@
 Both read MPC_Experience FacetColor / FacetPresence / FacetGlow (1 MPC write per tick, no MIDs). BP_Entity_Facet assigns
 them to every shard component at begin play (element 0 = Face, 1 = Edge), so the shard meshes and M_MirrorFace/M_MirrorEdge
 are left as they are. Re-running clears and rebuilds both materials in place.
+
+  M_SculptFacetGlass / M_SculptFacetGlassEdge  the same glass for the FLOOR-PROJECTION facet pieces of the sculpture
+                    (BP_SculptureGenerator ISM_Facet00..11). They must outlive the entity, so instead of the MPC they use a
+                    Tint vector parameter, per-instance custom data 0 as presence (PlaceFacetShard writes 1) and a Glow
+                    parameter; no refraction (the orthographic floor capture has nothing behind them to bend) and brighter
+                    defaults so the glass reads on the black projection.
 """
 import unreal
 
@@ -45,7 +51,7 @@ return tint * EdgeI * Pres * Glow;
 '''
 
 
-def build(name, parts, defaults, refraction):
+def build(name, parts, defaults, refraction, sculpt=False):
     full = f'{PATH}/{name}'
     if unreal.EditorAssetLibrary.does_asset_exist(full):  # rebuild in place (BP_Entity_Facet references it)
         m = unreal.load_asset(full)
@@ -57,6 +63,8 @@ def build(name, parts, defaults, refraction):
     m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property('two_sided', True)
+    if sculpt:  # drawn by ISMs: without the usage flag the instances render nothing
+        m.set_editor_property('used_with_instanced_static_meshes', True)
 
     def E(cls, x, y):
         return MEL.create_material_expression(m, cls, x, y)
@@ -101,11 +109,23 @@ def build(name, parts, defaults, refraction):
 
     F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
     F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+    if sculpt:
+        tint = E(unreal.MaterialExpressionVectorParameter, -1800, 200)
+        tint.set_editor_property('parameter_name', 'Tint')
+        tint.set_editor_property('default_value', unreal.LinearColor(*defaults['Tint']))
+        tmask = E(unreal.MaterialExpressionComponentMask, -1600, 200)
+        for c in ('r', 'g', 'b'):
+            tmask.set_editor_property(c, True)
+        MEL.connect_material_expressions(tint, '', tmask, '')
+        pres = E(unreal.MaterialExpressionPerInstanceCustomData, -1400, 300)
+        pres.set_editor_property('data_index', 0)
+        pres.set_editor_property('const_default_value', 1.0)
+        col, glow = tmask, scal('Glow', -1400, 400)
+    else:
+        col, pres, glow = mpc('FacetColor', -1600, 200, True), mpc('FacetPresence', -1400, 300), mpc('FacetGlow', -1400, 400)
     base = [('N', E(unreal.MaterialExpressionVertexNormalWS, -1400, 0)),
             ('V', E(unreal.MaterialExpressionCameraVectorWS, -1400, 100)),
-            ('Col', mpc('FacetColor', -1600, 200, True)),
-            ('Pres', mpc('FacetPresence', -1400, 300)),
-            ('Glow', mpc('FacetGlow', -1400, 400))]
+            ('Col', col), ('Pres', pres), ('Glow', glow)]
     y = 500
     for prop, (code, extra) in parts.items():
         ins = base + [(n, scal(n, -1400, y + i * 80)) for i, n in enumerate(extra)]
@@ -131,6 +151,16 @@ def main():
         unreal.MaterialProperty.MP_EMISSIVE_COLOR: (EDGE_EMISSIVE, ['EdgeI']),
         unreal.MaterialProperty.MP_OPACITY: ('return 0.85 * saturate(Pres);', []),
     }, {'EdgeI': 2.0}, False)
+    tint = (0.55, 0.85, 1.0, 1.0)
+    build('M_SculptFacetGlass', {
+        unreal.MaterialProperty.MP_EMISSIVE_COLOR: (FACE_EMISSIVE, face_extra),
+        unreal.MaterialProperty.MP_OPACITY: (FACE_OPACITY, ['BaseOp', 'RimOp']),
+    }, {'BodyI': 0.35, 'RimI': 3.0, 'BandI': 1.2, 'StreakI': 0.9, 'GlintI': 6.0, 'BaseOp': 0.3, 'RimOp': 0.7,
+        'Glow': 1.0, 'Tint': tint}, False, sculpt=True)
+    build('M_SculptFacetGlassEdge', {
+        unreal.MaterialProperty.MP_EMISSIVE_COLOR: (EDGE_EMISSIVE, ['EdgeI']),
+        unreal.MaterialProperty.MP_OPACITY: ('return 0.85 * saturate(Pres);', []),
+    }, {'EdgeI': 2.0, 'Glow': 1.0, 'Tint': tint}, False, sculpt=True)
 
 
 main()
