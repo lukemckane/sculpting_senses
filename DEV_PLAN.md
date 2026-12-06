@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 
 **Session budget:** 2026-12-04 session at 27% used when the sequencer work started.
 **Session budget:** 2026-12-05 session started at 0% usage.
-**IN PROGRESS:** WEAVER v2 jumps done (note-synced orbit jumps, anchors regrow on landing, 8 anchors, player-independent; PIE-verified). Next (human): how the Weaver feeds the sculpture. FACET SOUND done: on align one of 4 A4 breaks (random) plays with its matching SubPac lowpass layer; the C1 chime fades in/out over the hop and also fades in when the participant is close (shake radius); shard shake halved. All PIE-verified. [HUMAN] headset + SubPac check of breaks, near chime level and shake. PROJECTOR ASPECT done ([ ] in align mode sets the mirror window aspect; VR-verified square, saved 1.7123 for the laptop window). FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
+**IN PROGRESS:** WEAVER v2b done (fewer intra-cluster lines, 9 inter-cluster lines, 11 anchors, per-group Regrow toggles; PIE-verified). Human tunes the toggles in the headset. Next (human): how the Weaver feeds the sculpture. FACET SOUND done: on align one of 4 A4 breaks (random) plays with its matching SubPac lowpass layer; the C1 chime fades in/out over the hop and also fades in when the participant is close (shake radius); shard shake halved. All PIE-verified. [HUMAN] headset + SubPac check of breaks, near chime level and shake. PROJECTOR ASPECT done ([ ] in align mode sets the mirror window aspect; VR-verified square, saved 1.7123 for the laptop window). FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
 **Before that:** SEQUENCER DIRECTOR done (PIE-verified; needs a VR run): edit Director/LS_Experience to lay out the show. Before that: Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
@@ -956,6 +956,27 @@ controller: A = recenter, B = play; untick it before visitors.)
      and left PlayerController empty, so input was enabled on the PlayerController, not the lobby (PIE: the lobby had no
      InputComponent). Re-wired to the PlayerController pin; PIE now shows an EnhancedInputComponent on BP_Lobby_C_0.
      GOTCHA: for EnableInput/DisableInput in the DSL pass the controller with a keyword or check the pins after writing.
+  WEAVER v2b: LINE GROUPS + REGROW TOGGLES (2026-12-06, human: "slightly reduce the number of lines within each cluster, add
+     a few more going between the cluster, and a few more anchors ... the same disappear and reappear behavior to the lines
+     ... variables so that i can toggle between the lines staying or disappear/reappear for anchors, lines connecting
+     clusters, and lines within clusters"). Three line groups, each its own ISM under Web:
+     - Lines = within a cluster only: pairs of the SAME cluster closer than MaxLinkCm, now 36 (was 42, any cluster):
+       354 -> 282 in PIE (offline estimate 328 -> 260).
+     - InterLines (new ISM, same mesh/material, colour/intensity/presence set in the event graph) = InterLinksPerPair 3
+       random point pairs for every cluster pair (3 clusters -> 9), from LookStream, stored in ILinkA/ILinkB.
+     - AnchorLines: AnchorCount 6 -> 11.
+     Toggles (category "Lines", instance editable, live in PIE): RegrowIntraLines, RegrowInterLines, RegrowAnchors (all
+     true by default), LineGrowSec 0.3 (anchors keep AnchorGrowSec 0.25). On: the group vanishes at take-off and grows back
+     from one end after landing (IntraGrow/InterGrow/AnchorGrow, ease-out; thickness snaps to 0 when fully hidden; anchors
+     are re-picked). Off: the group stays and stretches/moves with the points during the jump (anchors keep their points,
+     directions and lengths). DrawWeb works out the eased grow once (IntraE/InterE) and binds each grown end point:
+     the first version copied the ease into every line (DSL 19.8k chars, editor stalled 5 min compiling).
+     PIE: Lines 282, Inter 9, Anchors 11; with all on, every group 0 at landing then 1; after switching RegrowIntraLines and
+     RegrowAnchors off mid-run they stayed 1 (11 anchors) through jumps while InterGrow still went 0 -> 1 and the inter
+     lines changed length 0.74 -> 1.08 -> 0.96. Capture Docs/progress/E5_weaver_v2b_rest.png.
+     PERF NOTE: DrawWeb ~3 ms per call (Python-timed, upper bound) and runs every frame during a jump or regrow (~0.3-0.8 s
+     after each note). If the headset drops frames, move the line transforms off the BP VM (Niagara ribbons/beams or fewer
+     lines) before anything else.
   WEAVER v2: NOTE-SYNCED ORBIT JUMPS (2026-12-06, human: "every time a note is struck, the vertices should rearrange, with
      the lines connecting them staying but moving ... the 3 main clusters should orbit around the center, and the vertices
      within each cluster should orbit around its center ... swift but just jumpy ... lose the long lines going outward, when

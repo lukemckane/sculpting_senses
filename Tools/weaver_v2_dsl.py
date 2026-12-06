@@ -1,10 +1,13 @@
 """Source of the BP_Entity_Weaver v2 function graphs (Blueprint graph DSL, built into the BP by an editor session; NOT run
 at runtime). Generate F (fn name -> DSL) with a normal Python 3.12, then in the editor: delete each function's non-entry
 nodes and BlueprintTools.write_graph_dsl(graph, F[fn]). The event graph (WebTick on EventOnEntityTick, empty
-EventMoveStep/EventLureStep, AssignOnAudioPlaybackPercent on Voice -> OnLoopPercent) was wired by hand; see DEV_PLAN."""
+EventMoveStep/EventLureStep, AssignOnAudioPlaybackPercent on Voice -> OnLoopPercent) was wired by hand; see DEV_PLAN.
+Lines: intra-cluster (Lines ISM), inter-cluster (InterLines), anchors (AnchorLines); each group regrows after a jump
+when its Regrow* toggle is on, else it stays and stretches with the points."""
 JUMPVARS = {'NoteTimes', 'LoopSec', 'MaxGapSec', 'JumpMinCm', 'JumpMaxCm', 'JumpDurMin', 'JumpDurMax', 'ClusterOrbitDeg', 'PointOrbitDeg',
             'PitchJitterDeg', 'ClusterPitchMaxDeg', 'WanderRangeCm', 'AnchorGrowSec'}
-def V(n): return f'(Variables|{"Jump" if n in JUMPVARS else "Default"}|Get{n})'
+LINEVARS = {'RegrowAnchors', 'RegrowInterLines', 'RegrowIntraLines', 'LineGrowSec', 'InterLinksPerPair'}
+def V(n): return f'(Variables|{"Jump" if n in JUMPVARS else "Lines" if n in LINEVARS else "Default"}|Get{n})'
 def L(n): return f'(Variables|Look|Get{n})'
 def J(n): return f'(Variables|Jump|Get{n})'
 def S(n, x): return f'(Variables|Default|Set{n} {x})'
@@ -27,8 +30,12 @@ def LINE_XF(a, b, thick):
     d = f'(- {b} {a})'
     return (f'(Math|Transform|MakeTransform (Math|Vector|MakeVector (* (+ (.x {a}) (.x {b})) 0.5) (* (+ (.y {a}) (.y {b})) 0.5) (* (+ (.z {a}) (.z {b})) 0.5)) '
             f'(Math|Rotator|MakeRotfromZ {d}) (Math|Vector|MakeVector (/ {thick} 100.0) (/ {thick} 100.0) (/ (Math|Vector|VectorLength {d}) 100.0)))')
+def GROWPT(a, b, g):  # a + (b - a) * g
+    return '(Math|Vector|MakeVector ' + ' '.join(f'(+ (.{c} {a}) (* (- (.{c} {b}) (.{c} {a})) {g}))' for c in 'xyz') + ')'
+def GROWN_LINE(a, e, thick, ge):  # line a->e (e = grown end, bound); thickness snaps to 0 when fully hidden
+    return LINE_XF(a, e, f'(* {thick} (Math|Float|Min(Float) 1.0 (* 20.0 {ge})))')
 
-ARRAYS = ['Pts', 'PtCluster', 'PYawA', 'PYawB', 'PPitchA', 'PPitchB', 'PRad', 'CYawA', 'CYawB', 'CPitchA', 'CPitchB', 'CRadA', 'CRadB', 'LinkA', 'LinkB']
+ARRAYS = ['Pts', 'PtCluster', 'PYawA', 'PYawB', 'PPitchA', 'PPitchB', 'PRad', 'CYawA', 'CYawB', 'CPitchA', 'CPitchB', 'CRadA', 'CRadB', 'LinkA', 'LinkB', 'ILinkA', 'ILinkB']
 F = {}
 
 F['ComputePositions'] = f'''(fn ComputePositions (S)
@@ -42,14 +49,26 @@ F['ComputePositions'] = f'''(fn ComputePositions (S)
 
 PS = f"(/ {L('PointSizeCm')} 100.0)"
 F['DrawWeb'] = f'''(fn DrawWeb ()
+  {S('IntraE', EASE(V('IntraGrow')))}
+  {S('InterE', EASE(V('InterGrow')))}
   {CLR('PtXf')}
   (for i (range {LEN('Pts')})
     {ADD('PtXf', f'(Math|Transform|MakeTransform {G("Pts", "i")} "0, 0, 0" (Math|Vector|MakeVector {PS} {PS} {PS}))')})
   (Components|InstancedStaticMesh|BatchUpdateInstancesTransforms {V('Points')} :StartInstanceIndex 0 :NewInstancesTransforms {V('PtXf')} :bWorldSpace false :bMarkRenderStateDirty true)
   {CLR('LineXfs')}
   (for k (range {LEN('LinkA')})
-    {ADD('LineXfs', LINE_XF(G('Pts', G('LinkA', 'k')), G('Pts', G('LinkB', 'k')), L('LineThickCm')))})
-  (Components|InstancedStaticMesh|BatchUpdateInstancesTransforms {V('Lines')} :StartInstanceIndex 0 :NewInstancesTransforms {V('LineXfs')} :bWorldSpace false :bMarkRenderStateDirty true))'''
+    (bind a {G('Pts', G('LinkA', 'k'))})
+    (bind b {G('Pts', G('LinkB', 'k'))})
+    (bind e {GROWPT('a', 'b', V('IntraE'))})
+    {ADD('LineXfs', GROWN_LINE('a', 'e', L('LineThickCm'), V('IntraE')))})
+  (Components|InstancedStaticMesh|BatchUpdateInstancesTransforms {V('Lines')} :StartInstanceIndex 0 :NewInstancesTransforms {V('LineXfs')} :bWorldSpace false :bMarkRenderStateDirty true)
+  {CLR('ILineXfs')}
+  (for k (range {LEN('ILinkA')})
+    (bind a {G('Pts', G('ILinkA', 'k'))})
+    (bind b {G('Pts', G('ILinkB', 'k'))})
+    (bind e {GROWPT('a', 'b', V('InterE'))})
+    {ADD('ILineXfs', GROWN_LINE('a', 'e', L('LineThickCm'), V('InterE')))})
+  (Components|InstancedStaticMesh|BatchUpdateInstancesTransforms {V('InterLines')} :StartInstanceIndex 0 :NewInstancesTransforms {V('ILineXfs')} :bWorldSpace false :bMarkRenderStateDirty true))'''
 
 F['BuildAnchors'] = f'''(fn BuildAnchors ()
   {CLR('AnchorIdx')}
@@ -76,6 +95,7 @@ F['BuildLook'] = f'''(fn BuildLook ()
   (Components|InstancedStaticMesh|ClearInstances {V('Lines')})
   (Components|InstancedStaticMesh|ClearInstances {V('Points')})
   (Components|InstancedStaticMesh|ClearInstances {V('AnchorLines')})
+  (Components|InstancedStaticMesh|ClearInstances {V('InterLines')})
   {' '.join(CLR(a) for a in ARRAYS)}
   {S('LookStream', '(Math|Random|MakeRandomStream (+ (Class|BPExperienceSettings|GetRandomSeed (Variables|Default|GetSettings)) 50))')}
   (for c (range {L('ClusterCount')})
@@ -96,10 +116,18 @@ F['BuildLook'] = f'''(fn BuildLook ()
   (for i (range {LEN('Pts')})
     (Components|InstancedStaticMesh|AddInstance {V('Points')} (Math|Transform|MakeTransform {G('Pts', 'i')}) false)
     (for j (range (+ i 1) {LEN('Pts')})
-      (if (< (Math|Vector|VectorLength (- {G('Pts', 'j')} {G('Pts', 'i')})) {L('MaxLinkCm')})
+      (if (and (== {G('PtCluster', 'i')} {G('PtCluster', 'j')}) (< (Math|Vector|VectorLength (- {G('Pts', 'j')} {G('Pts', 'i')})) {L('MaxLinkCm')}))
         {ADD('LinkA', 'i')}
         {ADD('LinkB', 'j')}
         (Components|InstancedStaticMesh|AddInstance {V('Lines')} (Math|Transform|MakeTransform {G('Pts', 'i')}) false))))
+  (for c1 (range {L('ClusterCount')})
+    (for c2 (range (+ c1 1) {L('ClusterCount')})
+      (for k (range {V('InterLinksPerPair')})
+        {ADD('ILinkA', f"(+ (* c1 {L('PointsPerCluster')}) (Math|Random|RandomIntegerInRangeFromStream {LS} 0 (- {L('PointsPerCluster')} 1)))")}
+        {ADD('ILinkB', f"(+ (* c2 {L('PointsPerCluster')}) (Math|Random|RandomIntegerInRangeFromStream {LS} 0 (- {L('PointsPerCluster')} 1)))")}
+        (Components|InstancedStaticMesh|AddInstance {V('InterLines')} (Math|Transform|MakeTransform {G('Pts', 'c1')}) false))))
+  {S('IntraGrow', '1.0')}
+  {S('InterGrow', '1.0')}
   (CallFunction|DrawWeb)
   (CallFunction|BuildAnchors)
   {S('AnchorGrow', '1.0')}
@@ -135,8 +163,13 @@ F['StartJump'] = f'''(fn StartJump (Gap)
     {S('JumpDur', f"(Math|Float|Min(Float) {LERP(J('JumpDurMin'), J('JumpDurMax'), MAG)} (Math|Float|Max(Float) (* 0.8 Gap) 0.08))")}
     {S('JumpT', '0.0')}
     {S('Jumping', 'true')}
-    {S('AnchorGrow', '0.0')}
-    (Components|InstancedStaticMesh|ClearInstances {V('AnchorLines')})))'''
+    (if {V('RegrowAnchors')}
+      {S('AnchorGrow', '0.0')}
+      (Components|InstancedStaticMesh|ClearInstances {V('AnchorLines')}))
+    (if {V('RegrowIntraLines')}
+      {S('IntraGrow', '0.0')})
+    (if {V('RegrowInterLines')}
+      {S('InterGrow', '0.0')})))'''
 
 LT, PLT = V('LoopT'), V('PrevLoopT')
 NT = 'nt'
@@ -160,13 +193,18 @@ F['WebTick'] = f'''(fn WebTick (Dt)
     {S('JumpT', f"(Math|Float|Min(Float) (+ {V('JumpT')} (/ Dt (Math|Float|Max(Float) {V('JumpDur')} 0.05))) 1.0)")}
     (CallFunction|ComputePositions :S {EASE(V('JumpT'))})
     (CallFunction|DrawWeb)
+    (CallFunction|DrawAnchors)
     (Transformation|SetActorLocation :NewLocation (Math|Vector|Lerp(Vector) {V('JumpFrom')} {V('JumpTo')} {EASE(V('JumpT'))}))
     (if (>= {V('JumpT')} 1.0)
       {S('Jumping', 'false')}
-      (CallFunction|BuildAnchors))
+      (if {V('RegrowAnchors')}
+        (CallFunction|BuildAnchors)))
     (else
-      (if (< {V('AnchorGrow')} 1.0)
+      (if (or (< {V('AnchorGrow')} 1.0) (or (< {V('IntraGrow')} 1.0) (< {V('InterGrow')} 1.0)))
         {S('AnchorGrow', f"(Math|Float|Min(Float) (+ {V('AnchorGrow')} (/ Dt (Math|Float|Max(Float) {J('AnchorGrowSec')} 0.05))) 1.0)")}
+        {S('IntraGrow', f"(Math|Float|Min(Float) (+ {V('IntraGrow')} (/ Dt (Math|Float|Max(Float) {V('LineGrowSec')} 0.05))) 1.0)")}
+        {S('InterGrow', f"(Math|Float|Min(Float) (+ {V('InterGrow')} (/ Dt (Math|Float|Max(Float) {V('LineGrowSec')} 0.05))) 1.0)")}
+        (CallFunction|DrawWeb)
         (CallFunction|DrawAnchors)))))'''
 
 F['OnLoopPercent'] = f'''(fn OnLoopPercent (Pct)
