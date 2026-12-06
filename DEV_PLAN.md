@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 
 **Session budget:** 2026-12-04 session at 27% used when the sequencer work started.
 **Session budget:** 2026-12-05 session started at 0% usage.
-**IN PROGRESS:** none. FACET SOUND done: the A4 glass break (unfiltered) plays on align and the C1 chime fades in/out over the hop, both PIE-verified. [HUMAN] SubPac check of the break; if it is too weak, layer a lowpass stem of the same cut. PROJECTOR ASPECT done ([ ] in align mode sets the mirror window aspect; VR-verified square, saved 1.7123 for the laptop window). FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
+**IN PROGRESS:** none. FACET SOUND done: on align one of 4 A4 breaks (random) plays with its matching SubPac lowpass layer; the C1 chime fades in/out over the hop and also fades in when the participant is close (shake radius); shard shake halved. All PIE-verified. [HUMAN] headset + SubPac check of breaks, near chime level and shake. PROJECTOR ASPECT done ([ ] in align mode sets the mirror window aspect; VR-verified square, saved 1.7123 for the laptop window). FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
 **Before that:** SEQUENCER DIRECTOR done (PIE-verified; needs a VR run): edit Director/LS_Experience to lay out the show. Before that: Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
@@ -956,6 +956,29 @@ controller: A = recenter, B = play; untick it before visitors.)
      and left PlayerController empty, so input was enabled on the PlayerController, not the lobby (PIE: the lobby had no
      InputComponent). Re-wired to the PlayerController pin; PIE now shows an EnhancedInputComponent on BP_Lobby_C_0.
      GOTCHA: for EnableInput/DisableInput in the DSL pass the controller with a keyword or check the pins after writing.
+  FACET BREAKS x4 + NEAR CHIME + SOFTER SHAKE (2026-12-06, human: "isolate the first 4 breaks from A4 i like the higher
+     pitched sound they have ... duplicates on them all that can be layered for the subpac. on each break, randomly pick one
+     of the 4 ... have [the C sound] fade in when the player gets too close to the facet as well and make the intensity of
+     the shards shaking lower"). Replaces the single SW_FacetBreak (deleted).
+     Cuts from Freesound 204777 (CC0) at 3.86-4.75 / 4.76-6.09 / 6.10-7.13 / 7.14-8.81 s (each starts at a -80 dB gap), 3 ms
+     fade-in, 0.12 s fade-out, peak -1 dB -> Audio_Src/SW_FacetBreak1..4.wav. SubPac layers SW_FacetBreakSub1..4 = the same
+     cut, 4-pole lowpass 200 Hz + 4 dB low shelf at 80 Hz, peak-normalised to -1 dB (the breaks are bright: below 200 Hz
+     they sit ~20 dB under the full signal, hence the normalising). Previews: Docs/sound_previews/Facet_breaks_1-4.mp3 and
+     Facet_break_subpac_layers_1-4.mp3.
+     BP_Entity_Facet: arrays BreakSounds / BreakSubSounds (Audio, CDO = 1..4), BreakSubVolume 1.0. New function PlayBreak
+     (called from StartHop where the single PlaySoundAtLocation was): BreakIdx = RandomIntegerInRange(0, n-1) stored in a
+     variable so the break and its sub layer always match, then both PlaySoundAtLocation at HopFrom with ATT_Entity.
+     Near chime: AudioComponent NearVoice (SW_FacetFlight, auto-activate off, ATT_Entity). NearAudioTick(Dt) (after
+     FlightAudioTick): NearLevel = FInterpTo(NearLevel, Hopping ? 0 : ShakeAmt, Dt, NearFadeSpeed 1.5); above 0.01 it
+     Plays once (random start 0..60 s) and SetVolumeMultiplier(NearLevel x NearVolume 0.5); below, Stop. ShakeAmt is the
+     existing proximity value (ShakeRadiusCm 110). Shake halved: ShakeCm 4 -> 2, ShakeDeg 14 -> 7 (spin unchanged).
+     PIE: hop -> SW_FacetBreak1 + SW_FacetBreakSub1 + flight chime; 60 PlayBreak calls hit all four (21/13/16/10); pawn
+     30 cm from the Facet -> ShakeAmt 1, NearVoice PLAYING at 0.5; pawn moved away -> NearLevel 0, STOPPED.
+     GOTCHA: in the DSL, (Class|AudioComponent|SetVolumeMultiplier ...) became a VariableSet of the VolumeMultiplier
+     PROPERTY (does not change a playing sound); Class|AudioComponent|Play doesn't exist. Use Audio|Components|Audio|Play/Stop
+     and create SetVolumeMultiplier with create_node(..., unreal.AudioComponent.static_class()). Array variables:
+     add_object_variable(bp, name, cls, None, editor_toolset.toolsets.blueprint.ContainerType.ARRAY).
+     [HUMAN] SubPac + headset: are the break layers felt, is the near chime too loud/quiet (NearVolume), is the shake right?
   FACET BREAK SOUND (2026-12-06, human: "play the normal version for now, i wanted the lowpass options so that the player
      can feel it through the subpac. if the normal stem isnt strong enough on the subpac we can layer the lower frequency
      ones"). Source: Freesound 204777 "Breaking Glass" by ngruber, CC0. One break cut from 15.72-17.62 s (clean silence on
