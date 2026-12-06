@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 
 **Session budget:** 2026-12-04 session at 27% used when the sequencer work started.
 **Session budget:** 2026-12-05 session started at 0% usage.
-**IN PROGRESS:** none. PROJECTOR ASPECT done ([ ] in align mode sets the mirror window aspect; VR-verified square, saved 1.7123 for the laptop window). FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
+**IN PROGRESS:** FACET SOUND: flight chime (C1) done and PIE-verified; the aligned glass break waits for the human to pick a lowpass version of A4 (Docs/sound_previews/) and which break to cut. PROJECTOR ASPECT done ([ ] in align mode sets the mirror window aspect; VR-verified square, saved 1.7123 for the laptop window). FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
 **Before that:** SEQUENCER DIRECTOR done (PIE-verified; needs a VR run): edit Director/LS_Experience to lay out the show. Before that: Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
@@ -956,6 +956,17 @@ controller: A = recenter, B = play; untick it before visitors.)
      and left PlayerController empty, so input was enabled on the PlayerController, not the lobby (PIE: the lobby had no
      InputComponent). Re-wired to the PlayerController pin; PIE now shows an EnhancedInputComponent on BP_Lobby_C_0.
      GOTCHA: for EnableInput/DisableInput in the DSL pass the controller with a keyword or check the pins after writing.
+  FACET FLIGHT SOUND (2026-12-06, human picked C1 from Docs/facet_sound_options.html: "use C1, fading it in and out during
+     the jump"; no shake loop (B row skipped); the aligned break (A4) is still being chosen, lowpass previews in
+     Docs/sound_previews/). Source: Freesound 772279 "Atonal Crystal Chime Texture" by newlocknew, CC0 (public domain).
+     Audio_Src/SW_FacetFlight.wav = mono 48 kHz, loudnorm -20 LUFS, 71 s -> /Game/Sculpt/Audio/SW_FacetFlight (looping).
+     BP_Entity_Facet: AudioComponent FlightVoice (auto-activate off, ATT_Entity; it rides the actor so it flies with the
+     shards). StartHop -> FadeIn(FlightFadeInSec 0.5, FlightVolume 0.8, StartTime random 0..60 s so each hop sounds
+     different). FlightAudioTick (after FacetTick) -> FadeOut(FlightFadeOutSec 1.0) once HopT >= 1 - FadeOut/HopSec, so the
+     fade ends as the shards land. PIE: StartHop -> FADING_IN; HopT 0.83 -> FADING_OUT; landed -> STOPPED.
+     GOTCHA: the DSL resolves Audio|Components|Audio|FadeIn/FadeOut to the wrong class ("Could not connect pin ... to
+     self"); create them with create_node(..., unreal.AudioComponent.static_class()). find_nodes' connected_pins are
+     PinIDs already (no .pin_id).
   PROJECTOR ASPECT (2026-12-06, human: "the floor projection is still not a square or is being stretched"; VR mirror
      screenshot: green box 742x844 px = 0.88). The 12-02 fix only worked in flat PIE: a probe in VR Preview showed every
      BP size reading (viewport size, viewport/player widget geometry local + absolute) = HMD 1.95, window 1.71 (Win32).
