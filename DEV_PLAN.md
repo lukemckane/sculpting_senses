@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 
 **Session budget:** 2026-12-04 session at 27% used when the sequencer work started.
 **Session budget:** 2026-12-05 session started at 0% usage.
-**IN PROGRESS:** none. FACET SOUND done: on align one of 4 A4 breaks (random) plays with its matching SubPac lowpass layer; the C1 chime fades in/out over the hop and also fades in when the participant is close (shake radius); shard shake halved. All PIE-verified. [HUMAN] headset + SubPac check of breaks, near chime level and shake. PROJECTOR ASPECT done ([ ] in align mode sets the mirror window aspect; VR-verified square, saved 1.7123 for the laptop window). FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
+**IN PROGRESS:** WEAVER v2 jumps done (note-synced orbit jumps, anchors regrow on landing, 8 anchors, player-independent; PIE-verified). Next (human): how the Weaver feeds the sculpture. FACET SOUND done: on align one of 4 A4 breaks (random) plays with its matching SubPac lowpass layer; the C1 chime fades in/out over the hop and also fades in when the participant is close (shake radius); shard shake halved. All PIE-verified. [HUMAN] headset + SubPac check of breaks, near chime level and shake. PROJECTOR ASPECT done ([ ] in align mode sets the mirror window aspect; VR-verified square, saved 1.7123 for the laptop window). FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
 **Before that:** SEQUENCER DIRECTOR done (PIE-verified; needs a VR run): edit Director/LS_Experience to lay out the show. Before that: Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
@@ -956,6 +956,44 @@ controller: A = recenter, B = play; untick it before visitors.)
      and left PlayerController empty, so input was enabled on the PlayerController, not the lobby (PIE: the lobby had no
      InputComponent). Re-wired to the PlayerController pin; PIE now shows an EnhancedInputComponent on BP_Lobby_C_0.
      GOTCHA: for EnableInput/DisableInput in the DSL pass the controller with a keyword or check the pins after writing.
+  WEAVER v2: NOTE-SYNCED ORBIT JUMPS (2026-12-06, human: "every time a note is struck, the vertices should rearrange, with
+     the lines connecting them staying but moving ... the 3 main clusters should orbit around the center, and the vertices
+     within each cluster should orbit around its center ... swift but just jumpy ... lose the long lines going outward, when
+     the vertices hit their next spot, regenerate them ... add a couple more anchor lines ... the notes in the loop have
+     different times between them and that should influence how big of a jump ... like the choir, not directly influenced
+     by the player"). Source: Tools/weaver_v2_dsl.py (graph DSL). BP_Entity_Weaver:
+     - Layout is now parametric: cluster centres in spherical coords (CYaw/CPitch/CRad A->B arrays), points relative to their
+       cluster (PYaw/PPitch A->B, PRad), PtCluster. BuildLook builds them (LookStream), computes Pts (ComputePositions S),
+       links every pair < MaxLinkCm ONCE into LinkA/LinkB (topology fixed, so lines stretch with the points) and adds the
+       Points/Lines instances; DrawWeb moves them with two BatchUpdateInstancesTransforms calls (PtXf, LineXfs).
+     - Anchors moved to a new ISM AnchorLines (same mesh/material/collision as Lines; colour/intensity/presence set too).
+       BuildAnchors picks AnchorCount 8 (was 6) random points + outward directions (normalize(rand + point dir)) + length
+       180-380; DrawAnchors grows them with an ease-out over AnchorGrowSec 0.25.
+     - Note sync: AssignOnAudioPlaybackPercent on the inherited Voice (in EventOnEntityBeginPlay) -> OnLoopPercent: LoopT =
+       frac(pct) x LoopSec 16. NoteTick: a note fires when NoteTimes[k] lies between PrevLoopT and LoopT (wrap aware);
+       NoteTimes = the 8 plucks of SW_WeaverPlucks (reproduced from Tools/gen_weaver.py seed 9: 0.09 6.996 9.65 11.285
+       11.457 11.852 14.692 15.733, checked against the wav). Gap = time to the NEXT note (6.9/2.65/1.64/0.17/0.40/2.84/
+       1.04/0.36 s).
+     - StartJump(Gap): JumpMag = clamp(Gap / MaxGapSec 3, 0.1, 1). A = where it is now (mid-jump safe), B = clusters orbit
+       +ClusterOrbitDeg 120 x mag x rand 0.6..1.4 (same direction), pitch +-PitchJitterDeg 25 x mag (clamped +-35), radius
+       +-35% spread x mag; points orbit their cluster by PointOrbitDeg 140 x mag x rand 0.5..1.5, alternating direction per
+       cluster, pitch jitter. The actor jumps lerp(JumpMinCm 10, JumpMaxCm 160, mag) in a random direction pulled back to the
+       play-space centre (offset / WanderRangeCm 250), ClampToInset, hover height +-15 cm. JumpDur = lerp(0.12, 0.55, mag),
+       never more than 0.8 x gap. Anchors are cleared at take-off.
+     - WebTick (EventOnEntityTick): NoteTick; while jumping JumpT += Dt/JumpDur, s = ease-out cubic, ComputePositions(s),
+       DrawWeb, actor = lerp(JumpFrom, JumpTo, s); on landing BuildAnchors (regrow). EventMoveStep/EventLureStep overridden
+       EMPTY (like the Choir's own movement): base MoveStep/LureStep and the shy PreferredDistance logic no longer move it.
+       The constant Web spin is gone (SpinDegPerSec, ShyNearCm/ShyFarCm and AddLine are now unused).
+     PIE (editor in background, ~3 fps): 54 points, 354 lines, 8 anchors; recorded loop: jumps at loopT 0.66 (mag 1.0,
+     ~155 cm), 7.66 (0.88, ~140 cm), 9.98 (0.54, ~90 cm), 12.33 (0.95); anchors 0 at landing then regrown to 8. At 3 fps the
+     11.29/11.46/11.85 notes fell in one tick, so one jump (last note wins); at headset frame rates they fire separately.
+     Capture: Docs/progress/E5_weaver_v2_rest.png. [HUMAN] headset look: jump size/speed, how tangled the lines get.
+     GOTCHAs: add_component_bound_event fails for an INHERITED component (Voice lives in BP_EntityBase); create
+     "EventDispatchers|AssignOnAudioPlaybackPercent" with declaring class AudioComponent instead (it makes the bind node + a
+     matching custom event). DSL: Math|Vector|vector+vector is not creatable, use (+ a b) / (- a b); call user functions
+     and SetActorLocation with keywords (:Gap, :S, :NewLocation) or the first value goes to self; |Parent:BeginPlay can't
+     be written (leave the event out and the parent runs). The editor's Python is older than 3.12: build DSL strings with
+     nested f-string quotes outside the editor (json) and load them.
   FACET BREAKS x4 + NEAR CHIME + SOFTER SHAKE (2026-12-06, human: "isolate the first 4 breaks from A4 i like the higher
      pitched sound they have ... duplicates on them all that can be layered for the subpac. on each break, randomly pick one
      of the 4 ... have [the C sound] fade in when the player gets too close to the facet as well and make the intensity of
