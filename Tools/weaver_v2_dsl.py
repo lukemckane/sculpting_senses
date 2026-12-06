@@ -211,5 +211,14 @@ F['OnLoopPercent'] = f'''(fn OnLoopPercent (Pct)
   {S('LoopT', f"(* (- Pct (Math|Conversions|ToFloat(Integer) (Math|Float|Floor Pct))) {J('LoopSec')})")}
   {S('LoopValid', 'true')})'''
 
-PARAMS = {'ComputePositions': [('S', 'float')], 'StartJump': [('Gap', 'float')], 'WebTick': [('Dt', 'float')], 'OnLoopPercent': [('Pct', 'float')]}
-ORDER = ['ComputePositions', 'DrawWeb', 'BuildAnchors', 'DrawAnchors', 'StartJump', 'NoteTick', 'WebTick', 'OnLoopPercent', 'BuildLook']
+# Sculpture feed: each note, while the Weaver leads or is looked at, the generator adds a 9-point knot around the trunk
+# (Tools/weaver_knot_dsl.py). StartJump's first node calls this (hooked in the editor with create_node, ahead of the
+# body above, so a regenerated StartJump must keep that call).
+F['FeedSculpture'] = f'''(fn FeedSculpture (Gap)
+  (if (or (Utilities|String|EqualExactly(String) (Utilities|String|EnumtoString (Variables|Entity|GetState)) "Leading") (and (Variables|Entity|GetLookedAt) (> (Variables|Entity|GetPresence) 0.3)))
+    (bind gen (Actor|GetActorOfClass "/Game/Sculpt/Sculpture/BP_SculptureGenerator.BP_SculptureGenerator_C"))
+    (Utilities|IsValid gen
+      (:"Is Valid" (Class|BPSculptureGenerator|AddWeaverKnot gen :WeaverLoc (Transformation|GetActorLocation) :DistCm (Math|Vector|Distance2D(Vector) (CallFunction|GetParticipantLoc) (Transformation|GetActorLocation)) :GapMag (Math|Float|Clamp(Float) (/ Gap (Math|Float|Max(Float) {J('MaxGapSec')} 0.1)) 0.1 1.0))))))'''
+
+PARAMS = {'ComputePositions': [('S', 'float')], 'StartJump': [('Gap', 'float')], 'WebTick': [('Dt', 'float')], 'OnLoopPercent': [('Pct', 'float')], 'FeedSculpture': [('Gap', 'float')]}
+ORDER = ['ComputePositions', 'DrawWeb', 'BuildAnchors', 'DrawAnchors', 'StartJump', 'NoteTick', 'WebTick', 'OnLoopPercent', 'BuildLook', 'FeedSculpture']

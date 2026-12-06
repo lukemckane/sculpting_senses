@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 
 **Session budget:** 2026-12-04 session at 27% used when the sequencer work started.
 **Session budget:** 2026-12-05 session started at 0% usage.
-**IN PROGRESS:** WEAVER v2b done (fewer intra-cluster lines, 9 inter-cluster lines, 11 anchors, per-group Regrow toggles; PIE-verified). Human tunes the toggles in the headset. Next (human): how the Weaver feeds the sculpture. FACET SOUND done: on align one of 4 A4 breaks (random) plays with its matching SubPac lowpass layer; the C1 chime fades in/out over the hop and also fades in when the participant is close (shake radius); shard shake halved. All PIE-verified. [HUMAN] headset + SubPac check of breaks, near chime level and shake. PROJECTOR ASPECT done ([ ] in align mode sets the mirror window aspect; VR-verified square, saved 1.7123 for the laptop window). FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
+**IN PROGRESS:** none. WEAVER SCULPT KNOTS done (each note while the Weaver leads or is looked at: 9 points in 3 groups of 3 around the trunk, distance -> radius, gaze -> 2..18 lines, plus one stitch down the trunk whose reach follows the gap to the next note; old per-sample threads retired; PIE-verified, floor shows points only by design of FloorCaptureFilter). [HUMAN] look in the headset/projector and tune the "Weaver" vars on BP_SculptureGenerator. WEAVER v2b done (fewer intra-cluster lines, 9 inter-cluster lines, 11 anchors, per-group Regrow toggles; PIE-verified). Human tunes the toggles in the headset. FACET SOUND done: on align one of 4 A4 breaks (random) plays with its matching SubPac lowpass layer; the C1 chime fades in/out over the hop and also fades in when the participant is close (shake radius); shard shake halved. All PIE-verified. [HUMAN] headset + SubPac check of breaks, near chime level and shake. PROJECTOR ASPECT done ([ ] in align mode sets the mirror window aspect; VR-verified square, saved 1.7123 for the laptop window). FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
 **Before that:** SEQUENCER DIRECTOR done (PIE-verified; needs a VR run): edit Director/LS_Experience to lay out the show. Before that: Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
@@ -977,6 +977,37 @@ controller: A = recenter, B = play; untick it before visitors.)
      PERF NOTE: DrawWeb ~3 ms per call (Python-timed, upper bound) and runs every frame during a jump or regrow (~0.3-0.8 s
      after each note). If the headset drops frames, move the line transforms off the BP VM (Niagara ribbons/beams or fewer
      lines) before anything else.
+  WEAVER SCULPT KNOTS (2026-12-06, human picked brainstorm ideas 1 + 2: "have the distance of the player to the weaver
+     determine the radius of the points around the trunk and the gaze determine how many lines connect the points.
+     instead of 3 points, have 9 but in groups of 3"). The per-sample Thread rule is retired (DT_PieceRules Weaver row
+     PieceKind Thread -> Knot, which SpawnRulePieces ignores; AddThread kept, unused). Instead every Weaver note feeds it:
+     - Weaver: new FeedSculpture(Gap), the first node of StartJump (hooked with create_node, see the note in
+       Tools/weaver_v2_dsl.py). If the Weaver is Leading, or bLookedAt with Presence > 0.3 (same test as AddOtherEntities),
+       it calls the generator's AddWeaverKnot(WeaverLoc, DistCm = Distance2D(GetParticipantLoc, Weaver),
+       GapMag = clamp(Gap / MaxGapSec, 0.1, 1)).
+     - Generator (Tools/weaver_knot_dsl.py, category "Weaver"): centre = PrevTrunkPt, axis = newest trunk segment.
+       3 group centres 120 deg apart in the plane across the trunk, at radius KnotR = lerp(KnotRadiusNearCm 40,
+       KnotRadiusFarCm 12) over KnotDistNearCm 80 .. KnotDistFarCm 350 (near = wide; swap the two to invert). The ring turns
+       KnotTurnDeg 70 x (0.5 + GapMag) per note. 3 points per group, random direction at KnotR x KnotGroupSpread 0.35 x
+       0.4..1. Gaze: KnotGaze = clamp((dot(camera fwd, dir to Weaver) - KnotGazeMinDot 0.5) / 0.5); lines =
+       round(lerp(KnotLinesMin 2, KnotLinesMax 18, gaze)) taken in order from KnotPairA/B (36 pairs: 9 within groups
+       interleaved, then 9 between matching points of neighbour groups, then the 18 other cross pairs; max 36). Plus one
+       stitch from a random knot point back down the trunk: walks back from the newest ISM_Trunk instance (up to
+       StitchSearchMax 300) to the first one at least lerp(StitchMinCm 20, StitchMaxCm 160, GapMag) away.
+     - Meshes: points on new ISM_WeaverPt (Sphere, M_SculptureHeight, KnotPointCm 2.5), lines on ISM_Stem (KnotLineCm 0.6);
+       side-view marble copies ISM_SideWeaverPt (x SideKnotPtMul 2) and ISM_SideWeaverLine (x SideKnotLineMul 4), added
+       directly, not via SyncSideCopies. Each point/line counts one InstanceCount (MaxSculptureInstances still caps).
+       The floor projector's FloorCaptureFilter drops Trunk/Stem/Side components, so the floor shows the knot POINTS only
+       (as with the old threads, which were never on the floor); lines show in the 3D/side views.
+     - GOTCHAS: this DSL can't write component getters on the generator ("|GetISM_Stem does not exist", nor
+       Variables|Default|...), so WeaverSetup (after FacetSetup in BeginPlay) finds the ISMs by name with a cast into
+       Knot*ISM variables and adds the side ones to the side capture; WeaverReset (end of ResetSculpture) clears them.
+       (if (Utilities|IsValid x) ...) becomes the IsValid MACRO and drops the body: use (Utilities|IsValid x (:"Is Valid" ...)).
+       A function's parameters must already exist before write_graph_dsl (add_function_param first).
+     PIE (fake participant, Weaver leading): 9 points per note; camera aimed at the Weaver -> gaze 0.99-1.0, 18 lines + stitch
+     (stems +19 per note); turned away -> gaze 0, 2 lines + stitch; KnotR 12-40 cm following the walker's distance.
+     Captures Docs/progress/E5_weaver_knots_side.png (dense knots while looked at, sparse pairs when not, long stitches)
+     and E5_weaver_knots_floor.png (point clusters). In PIE the VR camera only turns with the pawn, not the control rotation.
   WEAVER v2: NOTE-SYNCED ORBIT JUMPS (2026-12-06, human: "every time a note is struck, the vertices should rearrange, with
      the lines connecting them staying but moving ... the 3 main clusters should orbit around the center, and the vertices
      within each cluster should orbit around its center ... swift but just jumpy ... lose the long lines going outward, when
