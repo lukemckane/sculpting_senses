@@ -25,7 +25,7 @@ INC = f'(Variables|Default|SetInstanceCount (+ {D("InstanceCount")} 1))'
 
 ADD_LINE = f'''(fn AddWeaverLine (A B)
   (if {UNDER_MAX}
-    (Components|InstancedStaticMesh|AddInstance (Variables|Weaver|GetKnotStemISM) {LINE_XF('A', 'B', W('KnotLineCm'))} true)
+    (Components|InstancedStaticMesh|AddInstance (Variables|Weaver|GetKnotLineISM) {LINE_XF('A', 'B', W('KnotLineCm'))} true)
     (Components|InstancedStaticMesh|AddInstance (Variables|Weaver|GetKnotSideLineISM) {LINE_XF('A', 'B', f"(* {W('KnotLineCm')} {W('SideKnotLineMul')})")} true)
     {INC}))'''
 
@@ -87,13 +87,13 @@ ADD_KNOT = f'''(fn AddWeaverKnot (WeaverLoc DistCm GapMag)
       (CallFunction|AddWeaverLine :A {ARR('KnotPts', '(Math|Random|RandomIntegerFromStream (Variables|Default|GetStream) 9)')} :B {W('TmpStitch')}))))'''
 
 # BlueprintTools DSL cannot write component getters on this BP, so (like FacetSetup) look the ISMs up by name once
-CLEAR_KNOTS = '\n  '.join(f'(Components|InstancedStaticMesh|ClearInstances {W(v)})' for v in ('KnotPtISM', 'KnotSidePtISM', 'KnotSideLineISM'))
-# ResetSculpture clears ISM_Stem (knot lines) itself; WeaverReset clears the knot points and side copies
+CLEAR_KNOTS = '\n  '.join(f'(Components|InstancedStaticMesh|ClearInstances {W(v)})' for v in ('KnotPtISM', 'KnotLineISM', 'KnotSidePtISM', 'KnotSideLineISM'))
+# WeaverReset (end of ResetSculpture) clears the knot points, lines (ISM_WeaverLine: on the floor, unlike ISM_Stem) and side copies
 RESET = f'''(fn WeaverReset ()
   (Utilities|IsValid {W('KnotPtISM')}
     (:"Is Valid"
       {CLEAR_KNOTS})))'''
-NAMES = [('ISM_Stem', 'KnotStemISM'), ('ISM_WeaverPt', 'KnotPtISM'), ('ISM_SideWeaverPt', 'KnotSidePtISM'),
+NAMES = [('ISM_WeaverLine', 'KnotLineISM'), ('ISM_WeaverPt', 'KnotPtISM'), ('ISM_SideWeaverPt', 'KnotSidePtISM'),
          ('ISM_SideWeaverLine', 'KnotSideLineISM'), ('ISM_Trunk', 'KnotTrunkISM')]
 MATCH = '\n'.join(f'''    (if (Utilities|String|EqualExactly(String) (Utilities|GetObjectName c) "{n}")
       (bind ism{i} (Utilities|Casting|CastToInstancedStaticMeshComponent :Object c)
