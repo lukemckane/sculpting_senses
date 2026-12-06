@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 
 **Session budget:** 2026-12-04 session at 27% used when the sequencer work started.
 **Session budget:** 2026-12-05 session started at 0% usage.
-**IN PROGRESS:** none. FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
+**IN PROGRESS:** none. PROJECTOR ASPECT done in flat PIE ([ ] in align mode sets the mirror window aspect; VR check pending). FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
 **Before that:** SEQUENCER DIRECTOR done (PIE-verified; needs a VR run): edit Director/LS_Experience to lay out the show. Before that: Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
@@ -696,8 +696,10 @@ entities exist (Monolith, Choir, Tendril, Facet, Weaver, Murmuration) and are in
 the order and timings, then set EntitySequence (and ExperienceDurationSec/LeadDurationSec), consider overlaps and a quiet ending, and
 add operator keys (skip entity, end). Then tuning from headset feedback (E8 look-dev: projection linework/plexus, fog, densities).
 **Gotchas / things that didn't work:**
-- VR Preview: Viewport|GetViewportSize = HMD render size, NOT the mirror window. For spectator-screen layout and mouse
-  maths use GetLocalSize(GetViewportWidgetGeometry) + GetMousePositiononViewport (both Slate units).
+- VR Preview: EVERY Blueprint size reading is the HMD render size, NOT the mirror window: GetViewportSize 3648x1872,
+  GetViewportWidgetGeometry / GetPlayerScreenWidgetGeometry local 2104x1080 + absolute 3648x1872 (all 1.95; the window
+  was 1706x996 = 1.71). Nothing in BP reports the mirror window, so the spectator layout uses BP_FloorProjector.MirrorAspect
+  (window W/H, set with [ ] in align mode, saved in ProjectorCalibration). Mouse maths may keep the widget-geometry units.
 -
 **DEMO CHECKLIST (D8)**
 *Setup (once, before people arrive)*
@@ -720,6 +722,8 @@ add operator keys (skip entity, end). Then tuning from headset feedback (E8 look
 5. First-time calibration: click the mirror window and press **C** (ALIGN mode: mouse cursor + a green outline of the
    playspace edges, a centre cross and an arm pointing to +X). Drag with the left mouse button to move the image, mouse
    wheel to scale it (around the cursor; hold Left Shift for fine steps), arrow keys to nudge 5 px (1 px with Shift),
+   **[** / **]** = narrower / wider (1% steps, 0.2% with Shift; use it until the green box is square on the floor; needed
+   in VR Preview, where the engine can't see the mirror window's shape; redo it if you resize the window),
    Backspace = reset to fit-to-height. Line the green border up with the tape on the floor, then press **C** again (saved to
    Saved/SaveGames/ProjectorCalibration.sav, loaded automatically next time). The image always keeps its square aspect and
    can't go past the window edge. Then walk toward one wall; the painting should grow toward the same wall. If it grows the
@@ -952,6 +956,15 @@ controller: A = recenter, B = play; untick it before visitors.)
      and left PlayerController empty, so input was enabled on the PlayerController, not the lobby (PIE: the lobby had no
      InputComponent). Re-wired to the PlayerController pin; PIE now shows an EnhancedInputComponent on BP_Lobby_C_0.
      GOTCHA: for EnableInput/DisableInput in the DSL pass the controller with a keyword or check the pins after writing.
+  PROJECTOR ASPECT (2026-12-06, human: "the floor projection is still not a square or is being stretched"; VR mirror
+     screenshot: green box 742x844 px = 0.88). The 12-02 fix only worked in flat PIE: a probe in VR Preview showed every
+     BP size reading (viewport size, viewport/player widget geometry local + absolute) = HMD 1.95, window 1.71 (Win32).
+     BP_FloorProjector: new MirrorAspect (0 = auto from the widget geometry, right in flat PIE) used by ApplyLayout for the
+     square texture rect and the size clamp; CalibAspect(Dir) on [ (narrower) / ] (wider) in align mode, 1% steps, 0.2%
+     with Shift, starts from the auto value; SaveCalib/LoadCalib store it (BP_ProjectorCalibSave.MirrorAspect; old saves
+     load 0 = auto). ApplyLayout/SaveCalib/LoadCalib rewritten from DSL (setters on the save object: Class|BPProjectorCalibSave|
+     SetX value target). Align-mode help text lists the keys. Flat PIE: ignored outside align mode, 1.01 per step, saved and
+     reloaded; the user's ProjectorCalibration.sav was backed up and restored. [HUMAN] VR: press C, use [ ] until square.
   FACET SHARD OFFSET (2026-12-05, human: "spawn the shards with the same offset logic as the other entities, but not the
      rings"). AddShard now places trunk shards like AddBox: yaw = TmpLookYaw ± LookSpreadDeg, horizontal distance
      random 0.35..1 x the rule's OffsetRadiusCm (Facet row 40), at the sample's height. The DSL binds the rule with
