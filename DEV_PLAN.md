@@ -681,7 +681,7 @@ checklist into a show-run checklist.
 
 **Session budget:** 2026-12-04 session at 27% used when the sequencer work started.
 **Session budget:** 2026-12-05 session started at 0% usage.
-**IN PROGRESS:** none. WEAVER SCULPT KNOTS done (each note while the Weaver leads or is looked at: 9 points in 3 groups of 3 around the trunk, distance -> radius, gaze -> 2..18 lines, plus one stitch down the trunk whose reach follows the gap to the next note; old per-sample threads retired; PIE-verified; knot lines now also on the floor via ISM_WeaverLine). [HUMAN] look in the headset/projector and tune the "Weaver" vars on BP_SculptureGenerator. WEAVER v2b done (fewer intra-cluster lines, 9 inter-cluster lines, 11 anchors, per-group Regrow toggles; PIE-verified). Human tunes the toggles in the headset. FACET SOUND done: on align one of 4 A4 breaks (random) plays with its matching SubPac lowpass layer; the C1 chime fades in/out over the hop and also fades in when the participant is close (shake radius); shard shake halved. All PIE-verified. [HUMAN] headset + SubPac check of breaks, near chime level and shake. PROJECTOR ASPECT done ([ ] in align mode sets the mirror window aspect; VR-verified square, saved 1.7123 for the laptop window). FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
+**IN PROGRESS:** none. GROWTH RATE + SIDE AUTO-FIT + SIDE LIGHTING done (EffHeightCm keeps the 180 s cm-per-second growth on longer runs, so the XY : height ratio holds and longer runs are taller; the side camera eases back to keep the growing piece in frame; warm key + cool rim spot lights on lighting channel 1, lit marble, dark ground disc that catches the shadow; PIE-verified at 180 s and 600 s). [HUMAN] look at the real side screen; tune the "SideView" vars on BP_SculptureGenerator (light yaw/elev/lux, SideFitMargin, bSideFollowGrowth); keep SideFOVDeg equal to the SideCapture FOV. WEAVER SCULPT KNOTS done (each note while the Weaver leads or is looked at: 9 points in 3 groups of 3 around the trunk, distance -> radius, gaze -> 2..18 lines, plus one stitch down the trunk whose reach follows the gap to the next note; old per-sample threads retired; PIE-verified; knot lines now also on the floor via ISM_WeaverLine). [HUMAN] look in the headset/projector and tune the "Weaver" vars on BP_SculptureGenerator. WEAVER v2b done (fewer intra-cluster lines, 9 inter-cluster lines, 11 anchors, per-group Regrow toggles; PIE-verified). Human tunes the toggles in the headset. FACET SOUND done: on align one of 4 A4 breaks (random) plays with its matching SubPac lowpass layer; the C1 chime fades in/out over the hop and also fades in when the participant is close (shake radius); shard shake halved. All PIE-verified. [HUMAN] headset + SubPac check of breaks, near chime level and shake. PROJECTOR ASPECT done ([ ] in align mode sets the mirror window aspect; VR-verified square, saved 1.7123 for the laptop window). FACET SHARD OFFSET done (trunk shards use the look-direction offset like other entities; rings unchanged). FACET FLOOR GLASS done (floor shards = glass, floor rings flat, all facet shards smaller). FACET FINGER RING done (the align ring now wraps the trunk perpendicular to its direction). FACET SCULPT PIECES done (mirror-shard meshes on the trunk, gaze → rate, proximity → size, align → shard ring; PIE-verified). Before that FACET V3 (glass look + shatter/hop/re-align + proximity shake). Both need a headset/projector look. Next: the human picks the next entity to develop.
 **Before that:** SEQUENCER DIRECTOR done (PIE-verified; needs a VR run): edit Director/LS_Experience to lay out the show. Before that: Lobby + R/P/End play loop built; R/P/End fixed (lobby EnableInput was mis-wired), needs a VR check. Before that: EUW_FloorView window with its own drag/zoom/nudge alignment (see FLOOR VIEW WINDOW + UPDATE). Before that: multi-entity pieces during the overlap + marble/trunk side view done (needs a VR run). Projector alignment box fixed to the real window aspect (needs a VR re-check). Before that: live SIDE VIEW of the sculpture done (EUW_SculptureView window for a second screen); before that the Monolith/Choir overlap (HandOffOverlapSec 30). Both need a full-run check by the human. Before that: projection look v2, projector alignment (human-confirmed). Earlier: Monolith v2, handoff spacing, projection mapping v1 (headset-checked: "looked good").
 D8 feature freeze; the demo EntitySequence stays [Monolith, Choir] so tomorrow's test is unaffected). Plan: M_StrandGlow (WPO twist), BP_Entity_Tendril
 (helix strand ISM segments + node orbs), curious approach/dart via oscillating PreferredDistance, SW_TendrilSweep, rolling haptics,
@@ -977,6 +977,46 @@ controller: A = recenter, B = play; untick it before visitors.)
      PERF NOTE: DrawWeb ~3 ms per call (Python-timed, upper bound) and runs every frame during a jump or regrow (~0.3-0.8 s
      after each note). If the headset drops frames, move the line transforms off the BP VM (Niagara ribbons/beams or fewer
      lines) before anything else.
+  GROWTH RATE + SIDE AUTO-FIT + SIDE LIGHTING (2026-12-06, human: "I like the ratio in the sculpture of the xy movement
+     to the height growth. i am going to extend the length of the experience and want to keep the ratio ... build in the
+     functionality so the sculpture keep the same ratio and fits within the bounds of the screen. then add some dramatic
+     lighting"). All in BP_SculptureGenerator; builders Tools/build_side_lighting.py + Tools/side_view_fit_dsl.py
+     (+ Tools/build_side_marble.py now builds a LIT marble). Variables in category "SideView".
+     - GROWTH RATE: UpdateEffHeight (first node of SetupSideView, so first in BeginPlay) sets EffHeightCm =
+       SculptureHeightCm x ExperienceDurationSec / RefDurationSec (bKeepGrowthRate, RefDurationSec 180 = the 180 s /
+       300 cm run the human liked -> 1.667 cm/s) and the MPC SculptureHeightCm (floor height colours). AddSample's
+       z and the BeginPlay MPC set read EffHeightCm instead of Settings.SculptureHeightCm (nodes swapped with
+       create_node + connect_pins; AddSample's readback is lossy). XY is untouched, so the floor painting still matches
+       the walk; a longer run is simply taller. To change the "liked" ratio: edit SculptureHeightCm (at the reference
+       duration) or RefDurationSec. bKeepGrowthRate off = old behaviour (fixed height, squashed on long runs).
+     - SIDE AUTO-FIT (SideViewTick, rewritten): tracks the top (SideTrackTop) and XY reach (SideTrackR) of the newest trunk
+       point (reset when ISM_Trunk is empty, SideTrackReset), eases SideFrameH / SideFrameR toward top + SidePieceMarginCm
+       50 (never under SideMinFrameCm 120; bSideFollowGrowth off = frame the full EffHeightCm from the start), and sets
+       SideDist = max((H/2)/tan(vfov/2) + R, R/sin(hfov/2)) x SideFitMargin 1.12 from SideFOVDeg 30 (must match the
+       capture's FOV) and SideAspect 16:9. Camera orbits as before (SideAngleDeg, SideOrbitDegPerSec 3) at SideElevDeg 10
+       above the frame centre, looking at it. bSideAutoFit off = old fixed SideDistanceCm.
+     - LIGHTING: M_SculptMarble is now DefaultLit (marble = base colour; params Bright 1, Ambient 0.06 emissive fill,
+       Roughness 0.42); MI_SculptMarble2S follows. Two spot lights orbit with the camera: SideKeyLight (warm, shadows,
+       SideKeyYawDeg 55 / SideKeyElevDeg 42 / SideKeyLux 9) and SideRimLight (cool, no shadows, 165 / 28 / 6); candela =
+       lux x (distance/100)^2 so brightness doesn't change as the camera pulls back; cone (SideConeDeg) sized to the
+       framed box; attenuation 3x distance; volumetric scattering 0. SideGround: dark marble disc (MI_SculptGround,
+       Bright 0.28, Ambient 0), radius 6 x SideFrameR (scale 12 x R / 100; 3x showed its edge), catches the key shadow and fades out at the cone edge
+       (bSideGround). Isolation: the lights, the ground and every ISM_Side* are on LIGHTING CHANNEL 1 ONLY (VR world
+       stays on channel 0), Side ISMs now cast shadows (they are scene-capture-only, so nothing in the headset). Forward
+       shading = one directional light max, hence spots.
+     - GOTCHAS: AddNewSubobjectParams(parent_handle=handles[1]) attaches to whatever was added last (the ground ended up
+       under the rim light and flew around): use the DefaultSceneRoot handle (root_handle in the builder). The IsValid
+       macro must be the LAST statement of a body (DSL: "Unreachable code after branch"), so guarded blocks are small
+       functions (PlaceSideKeyLight, PlaceSideRimLight, ScaleSideGround, SideTrackReset). Bool vars drop the "b" in
+       DSL getters (Variables|SideView|GetSideAutoFit). No SceneCapture FOV setter in the DSL.
+       A run_python that read_graph_dsl'd every BP in /Game/Sculpt stalled the editor ~5 min and left ~15 BPs flagged
+       dirty in memory (nothing changed on disk) - don't scan everything in one call.
+       MEL.delete_all_material_expressions left 5 orphaned nodes of an older M_SculptMarble build, incl. a second
+       "Ambient" param (0.035) that won the default lookup; deleted by name. Check get_expressions after a rebuild.
+     PIE (600 s run, slomo 8, fake walker): EffHeightCm 1000; trunk z 1.67 cm per game second (same as 180 s / 300 cm);
+     camera eases back 900 -> ~4200 cm as the piece grows (frameH 1046 at the end), the piece stays in frame with headroom
+     the whole run; warm key from the front-side + cool rim, the key's shadow of the knots lies across the ground disc,
+     falloff to black around it. Docs/progress/E5_side_lit_150.png, E5_side_lit_595.png (600 s run), E5_side_lit_180run.png.
   WEAVER KNOT LINES ON THE FLOOR (2026-12-06, human: "Add the lines to the floor too"). Knot lines + stitches moved off
      ISM_Stem to a new ISM_WeaverLine (Cylinder, M_SculptureHeight, scene-capture-only). Its name has no Side/Trunk/Stem, so
      BP_FloorProjector's FloorCaptureFilter keeps it in the floor capture (old ISM_Stem threads/stems stay off the floor).

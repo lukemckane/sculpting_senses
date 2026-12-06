@@ -1,7 +1,10 @@
 """Editor-only builder (run via run_python / exec) for the SIDE VIEW marble look. Safe to re-run.
 
-  /Game/Sculpt/Sculpture/M_SculptMarble     unlit opaque white marble (procedural veins in world space + fake key/sky
-                                            light from the vertex normal, so it reads in the unlit, dark level)
+  /Game/Sculpt/Sculpture/M_SculptMarble     LIT opaque white marble (procedural veins in world space as base colour,
+                                            scalar params Bright (base colour gain) and Ambient (emissive fill so the
+                                            shadow side isn't pure black)). Lit only by the generator's SideKeyLight /
+                                            SideRimLight (lighting channel 1, see Tools/build_side_lighting.py); before
+                                            2026-12-06 it was unlit with a fake key/sky term from the normal.
   BP_SculptureGenerator.ISM_SideTrunk       Cylinder  - thick tree-trunk version of the path (side view only)
   BP_SculptureGenerator.ISM_SideKnot        Sphere    - joint at every trunk point so the bends stay closed
   BP_SculptureGenerator.ISM_SideBox         Cube      - copy of every ISM_Box piece
@@ -17,7 +20,8 @@ EAL = unreal.EditorAssetLibrary
 BEL = unreal.BlueprintEditorLibrary
 PATH = '/Game/Sculpt/Sculpture'
 
-MARBLE = {'VScale': 0.05, 'Bright': 1.2}
+MARBLE = {'VScale': 0.05}
+PARAMS = {'Bright': 1.0, 'Ambient': 0.06, 'Roughness': 0.42}
 
 CODE = r'''
 struct MarbleFn {
@@ -37,10 +41,7 @@ float vein = pow(saturate(1.0 - v), 12.0);
 float fine = pow(saturate(1.0 - abs(sin((p.y * 1.1 - p.z * 0.6) * 6.0 + n * 14.0))), 30.0);
 float3 base = lerp(float3(0.95, 0.94, 0.91), float3(0.85, 0.85, 0.84), M.vn(p * 3.0));
 float3 col = base * (1.0 - 0.5 * vein - 0.22 * fine);
-float3 nn = normalize(Nrm);
-float d = saturate(dot(nn, normalize(float3(-0.45, -0.55, 0.7))));
-float shade = 0.25 + 0.6 * d + 0.18 * (0.5 + 0.5 * nn.z);
-return col * shade * Bright;
+return col;
 '''
 
 
@@ -52,12 +53,11 @@ def build_material():
         MEL.delete_all_material_expressions(m)
     else:
         m = AT.create_asset(name, PATH, unreal.Material, unreal.MaterialFactoryNew())
-    m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
     m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_OPAQUE)
     m.set_editor_property('used_with_instanced_static_meshes', True)
     E = lambda c, x, y: MEL.create_material_expression(m, c, x, y)
-    ins = [('WP', E(unreal.MaterialExpressionWorldPosition, -900, -200)),
-           ('Nrm', E(unreal.MaterialExpressionVertexNormalWS, -900, -100))]
+    ins = [('WP', E(unreal.MaterialExpressionWorldPosition, -900, -200))]
     for i, (k, v) in enumerate(MARBLE.items()):
         c = E(unreal.MaterialExpressionConstant, -900, 0 + i * 80)
         c.set_editor_property('r', v)
@@ -74,7 +74,19 @@ def build_material():
     for n, src in ins:
         if not MEL.connect_material_expressions(src, '', cu, n):
             print('connect fail', n)
-    MEL.connect_material_property(cu, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    P = {}
+    for i, (k, v) in enumerate(PARAMS.items()):
+        sp = E(unreal.MaterialExpressionScalarParameter, -500, 250 + i * 90)
+        sp.set_editor_property('parameter_name', k)
+        sp.set_editor_property('default_value', v)
+        P[k] = sp
+    bc = E(unreal.MaterialExpressionMultiply, -200, -50)
+    MEL.connect_material_expressions(cu, '', bc, 'A'); MEL.connect_material_expressions(P['Bright'], '', bc, 'B')
+    em = E(unreal.MaterialExpressionMultiply, -200, 100)
+    MEL.connect_material_expressions(bc, '', em, 'A'); MEL.connect_material_expressions(P['Ambient'], '', em, 'B')
+    MEL.connect_material_property(bc, '', unreal.MaterialProperty.MP_BASE_COLOR)
+    MEL.connect_material_property(em, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    MEL.connect_material_property(P['Roughness'], '', unreal.MaterialProperty.MP_ROUGHNESS)
     MEL.recompile_material(m)
     EAL.save_asset(full)
     print('built', full)
@@ -110,4 +122,5 @@ def add_side_ismss(mat):
 
 
 mat = build_material()
-add_side_ismss(mat)
+if not globals().get('BUILD_MARBLE_ONLY'):   # set BUILD_MARBLE_ONLY = True in the exec scope to rebuild only the material
+    add_side_ismss(mat)
