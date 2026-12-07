@@ -21,7 +21,7 @@ BEL = unreal.BlueprintEditorLibrary
 PATH = '/Game/Sculpt/Sculpture'
 
 MARBLE = {'VScale': 0.05}
-PARAMS = {'Bright': 1.0, 'Ambient': 0.06, 'Roughness': 0.42}
+PARAMS = {'Bright': 0.8, 'Ambient': 0.012, 'Roughness': 0.34}  # 3-point lighting values (was 1.0 / 0.06 / 0.42)
 
 CODE = r'''
 struct MarbleFn {

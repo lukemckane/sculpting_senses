@@ -9,7 +9,9 @@ lines up with the walk).
 Side camera (SideViewTick): tracks the sculpture's top and XY reach (newest trunk point + SidePieceMarginCm), eases a
 framed height/radius toward them (bSideFollowGrowth: frame what has grown so far, never less than SideMinFrameCm;
 off: frame the full EffHeightCm), and sets the orbit distance so that box fits the capture's FOV and SideAspect.
-Lights: SideKeyLight / SideRimLight spot lights orbit with the camera (key in front-side and high, rim behind),
+Lights (classic 3-point): SideKeyLight (warm, shadows, front-side and high), SideFillLight (cool, soft, low on the
+opposite side, ~1/6 of the key so the shadow side stays readable but dark) and SideRimLight (back light, high behind,
+outlines the edges against the black) are spot lights that orbit with the camera,
 lighting channel 1 only (only the Side* meshes are on channel 1, so the VR world is never lit by them); their
 candela is scaled by distance^2 so the lux on the sculpture stays SideKeyLux / SideRimLux. SideGround is a dark
 marble disc under the sculpture that catches the key light's shadow.
@@ -73,6 +75,7 @@ F['SideViewTick'] = f'''(fn SideViewTick (Dt)
   (Transformation|SetWorldLocationAndRotation (Variables|Default|GetSideCapture) {ORBIT(V('SideAngleDeg'), V('SideElevDeg'), V('SideDist'))} (Math|Rotator|FindLookAtRotation {ORBIT(V('SideAngleDeg'), V('SideElevDeg'), V('SideDist'))} {LOOK}))
   (CallFunction|PlaceSideKeyLight)
   (CallFunction|PlaceSideRimLight)
+  (CallFunction|PlaceSideFillLight)
   (CallFunction|ScaleSideGround)
   (CallFunction|SyncSideCopies))'''
 
@@ -87,20 +90,30 @@ F['PlaceSideKeyLight'] = f'''(fn PlaceSideKeyLight ()
   {LIGHT('SideKeyLightC', V('SideKeyYawDeg'), V('SideKeyElevDeg'), 0.9, V('SideKeyLux'))})'''
 F['PlaceSideRimLight'] = f'''(fn PlaceSideRimLight ()
   {LIGHT('SideRimLightC', V('SideRimYawDeg'), V('SideRimElevDeg'), 0.9, V('SideRimLux'))})'''
+F['PlaceSideFillLight'] = f'''(fn PlaceSideFillLight ()
+  {LIGHT('SideFillLightC', V('SideFillYawDeg'), V('SideFillElevDeg'), 0.9, V('SideFillLux'))})'''
 F['ScaleSideGround'] = f'''(fn ScaleSideGround ()
   (Utilities|IsValid {V('SideGroundC')}
     (:"Is Valid"
       (Transformation|SetWorldScale3D {V('SideGroundC')} (Math|Vector|MakeVector (/ (* {V('SideFrameR')} 12.0) 100.0) (/ (* {V('SideFrameR')} 12.0) 100.0) 0.01)))))'''
 
 NAMES = [('SideKeyLight', 'SideKeyLightC', 'SpotLightComponent'), ('SideRimLight', 'SideRimLightC', 'SpotLightComponent'),
+         ('SideFillLight', 'SideFillLightC', 'SpotLightComponent'),
          ('SideGround', 'SideGroundC', 'StaticMeshComponent')]
 MATCH = '\n'.join(f'''    (if (Utilities|String|EqualExactly(String) (Utilities|GetObjectName c) "{n}")
       (bind sc{i} (Utilities|Casting|CastTo{cls} :Object c)
         (:then {SV(v, f'sc{i}')})
         (:CastFailed)))''' for i, (n, v, cls) in enumerate(NAMES))
+# Colours + exposure are applied at BeginPlay from class-default variables, so the generator placed in L_Experience
+# (whose components keep their old per-instance values) follows the class defaults without re-saving the map.
+COLOR_SET = '\n'.join(f"  (Rendering|Components|Light|SetLightColor {V(v)} :NewLightColor {V(c)} :bSRGB true)"
+                      for v, c in (('SideKeyLightC', 'SideKeyColor'), ('SideFillLightC', 'SideFillColor'),
+                                   ('SideRimLightC', 'SideRimColor')))
 F['SideLightSetup'] = f'''(fn SideLightSetup ()
   (for c (Actor|GetComponentsByClass "/Script/Engine.SceneComponent")
 {MATCH})
+{COLOR_SET}
+  (Class|SceneCaptureComponent2D|SetPostProcessSettings :self {D('SideCapture')} :PostProcessSettings {V('SidePostProcess')})
   (Utilities|IsValid {V('SideGroundC')}
     (:"Is Valid"
       (Rendering|SceneCapture|ShowOnlyComponent (Variables|Default|GetSideCapture) {V('SideGroundC')})
