@@ -17,7 +17,12 @@ AT = unreal.AssetToolsHelpers.get_asset_tools()
 PATH = '/Game/Sculpt/Director'
 NAME = 'LS_Experience'
 FPS = 30
-TRACKS = ['MonolithActive', 'ChoirActive', 'TendrilActive', 'WeaverActive', 'FacetActive', 'MurmurationActive']
+TRACKS = ['MonolithActive', 'ChoirActive', 'TendrilActive', 'WeaverActive', 'FacetActive', 'MurmurationActive',
+          'FinaleActive']
+# FinaleActive (Tools/build_finale.py): when it turns ON the Director brings back every entity that appeared and they
+# leave one by one, least-interesting first. A newly added FinaleActive track gets one ON key FINALE_LEAD_SEC before
+# the end (keys on existing tracks are never touched).
+FINALE_LEAD_SEC = 120.0
 # Seed layout = the old demo run (seconds ON, OFF). Edit the keys in Sequencer afterwards.
 SEED = {'MonolithActive': [(5.0, 115.0)], 'ChoirActive': [(85.0, 175.0)]}
 SEED = getattr(sys, 'seq_seed', SEED)  # test hook
@@ -69,6 +74,9 @@ def main():
         for on, off in SEED.get(name, []) if fresh else []:
             ch.add_key(unreal.FrameNumber(int(on * FPS)), True, 0.0, unreal.MovieSceneTimeUnit.DISPLAY_RATE)
             ch.add_key(unreal.FrameNumber(int(off * FPS)), False, 0.0, unreal.MovieSceneTimeUnit.DISPLAY_RATE)
+        if name == 'FinaleActive':
+            on = max(float(dur) - FINALE_LEAD_SEC, 0.0)
+            ch.add_key(unreal.FrameNumber(int(on * FPS)), True, 0.0, unreal.MovieSceneTimeUnit.DISPLAY_RATE)
         print('track', name)
     EAL.save_asset(full)
     # Point the Director's Sequence variable at this asset (a rebuild replaces the object).
