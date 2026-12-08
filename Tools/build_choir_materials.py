@@ -169,6 +169,10 @@ def main():
     build('M_ChoirFirefly', FIREFLY_CODE, ['Intensity'], {
         'Period': 4.5, 'EnvA': 0.07, 'EnvB': 0.2, 'EnvC': 0.33, 'JitterCm': 22.0, 'BobAmpCm': 7.0, 'BobFreq': 0.7,
         'AvoidRadiusCm': 95.0, 'AvoidPushCm': 85.0, 'Intensity': 5.0})
+    # M_ChoirBubble was just rebuilt with baked constants: re-apply the manual controls (parameters, oil gradient,
+    # MI_ChoirBubble). WARNING: a rebuild resets any value you tuned directly on M_ChoirBubble; tune on the MI.
+    exec(open('D:/multisensory_vr/Final_Project/Sculpting_Senses/Tools/build_choir_bubble_controls.py',
+              encoding='utf-8').read(), {'__name__': 'bcc'})
 
 
 main()
