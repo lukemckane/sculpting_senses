@@ -88,7 +88,34 @@ F['DrawAnchors'] = f'''(fn DrawAnchors ()
     (for k (range {LEN('AnchorIdx')})
       (bind a {G('Pts', G('AnchorIdx', 'k'))})
       (bind len (* {G('AnchorLen', 'k')} {EASE(V('AnchorGrow'))}))
-      (Components|InstancedStaticMesh|AddInstance {V('AnchorLines')} {LINE_XF('a', f"(+ a (Math|Vector|MakeVector (* (.x {G('AnchorDir', 'k')}) len) (* (.y {G('AnchorDir', 'k')}) len) (* (.z {G('AnchorDir', 'k')}) len)))", f"(* {L('LineThickCm')} 0.7)")} false))))'''
+      (Components|InstancedStaticMesh|AddInstance {V('AnchorLines')} {LINE_XF('a', f"(+ a (Math|Vector|MakeVector (* (.x {G('AnchorDir', 'k')}) len) (* (.y {G('AnchorDir', 'k')}) len) (* (.z {G('AnchorDir', 'k')}) len)))", f"(* {L('LineThickCm')} 0.7)")} false)))
+  (CallFunction|TagAnchors))'''
+
+# Idle float ids (M_WeaverGlow reads PerInstanceCustomData 0 / 1 = the point index at the instance's -z / +z end and
+# gives every index its own phase + speed, so each point floats on its own and its line ends follow it exactly).
+# Instance order = array order: Points i, Lines k <-> LinkA/LinkB[k], InterLines k <-> ILinkA/ILinkB[k],
+# AnchorLines k <-> AnchorIdx[k] (free end = 1000 + k). TagWeb is spliced into BuildLook right after its DrawWeb call.
+def CD(ism, idx, slot, val):
+    return f"(Components|InstancedStaticMesh|SetCustomDataValue {V(ism)} :InstanceIndex {idx} :CustomDataIndex {slot} :CustomDataValue {val} :bMarkRenderStateDirty true)"
+TOF = '(Math|Conversions|ToFloat(Integer) {})'.format
+F['TagWeb'] = f'''(fn TagWeb ()
+  (Components|InstancedStaticMesh|SetNumCustomDataFloats {V('Points')} :InNumCustomDataFloats 2)
+  (Components|InstancedStaticMesh|SetNumCustomDataFloats {V('Lines')} :InNumCustomDataFloats 2)
+  (Components|InstancedStaticMesh|SetNumCustomDataFloats {V('InterLines')} :InNumCustomDataFloats 2)
+  (Components|InstancedStaticMesh|SetNumCustomDataFloats {V('AnchorLines')} :InNumCustomDataFloats 2)
+  (for i (range {LEN('Pts')})
+    {CD('Points', 'i', 0, TOF('i'))}
+    {CD('Points', 'i', 1, TOF('i'))})
+  (for k (range {LEN('LinkA')})
+    {CD('Lines', 'k', 0, TOF(G('LinkA', 'k')))}
+    {CD('Lines', 'k', 1, TOF(G('LinkB', 'k')))})
+  (for k (range {LEN('ILinkA')})
+    {CD('InterLines', 'k', 0, TOF(G('ILinkA', 'k')))}
+    {CD('InterLines', 'k', 1, TOF(G('ILinkB', 'k')))}))'''
+F['TagAnchors'] = f'''(fn TagAnchors ()
+  (for k (range (Components|InstancedStaticMesh|GetInstanceCount {V('AnchorLines')}))
+    {CD('AnchorLines', 'k', 0, TOF(G('AnchorIdx', 'k')))}
+    {CD('AnchorLines', 'k', 1, TOF('(+ k 1000)'))}))'''
 
 LSPREAD = L('ClusterSpreadCm')
 F['BuildLook'] = f'''(fn BuildLook ()
@@ -221,4 +248,10 @@ F['FeedSculpture'] = f'''(fn FeedSculpture (Gap)
       (:"Is Valid" (Class|BPSculptureGenerator|AddWeaverKnot gen :WeaverLoc (Transformation|GetActorLocation) :DistCm (Math|Vector|Distance2D(Vector) (CallFunction|GetParticipantLoc) (Transformation|GetActorLocation)) :GapMag (Math|Float|Clamp(Float) (/ Gap (Math|Float|Max(Float) {J('MaxGapSec')} 0.1)) 0.1 1.0))))))'''
 
 PARAMS = {'ComputePositions': [('S', 'float')], 'StartJump': [('Gap', 'float')], 'WebTick': [('Dt', 'float')], 'OnLoopPercent': [('Pct', 'float')], 'FeedSculpture': [('Gap', 'float')]}
-ORDER = ['ComputePositions', 'DrawWeb', 'BuildAnchors', 'DrawAnchors', 'StartJump', 'NoteTick', 'WebTick', 'OnLoopPercent', 'BuildLook', 'FeedSculpture']
+ORDER = ['ComputePositions', 'DrawWeb', 'BuildAnchors', 'TagWeb', 'TagAnchors', 'DrawAnchors', 'StartJump', 'NoteTick', 'WebTick', 'OnLoopPercent', 'BuildLook', 'FeedSculpture']
+
+
+if __name__ == '__main__':
+    import json, sys
+    json.dump(F, open(sys.argv[1], 'w'))
+    print({k: len(v) for k, v in F.items()})

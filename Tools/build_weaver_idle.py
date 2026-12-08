@@ -1,18 +1,19 @@
 """Editor-only builder (exec via run_python): Weaver idle drift. Safe to re-run (removes its own nodes, rebuilds).
 
 M_WeaverGlow = copy of M_GlowSolid (unlit glow, same Color/Intensity/Presence params) + a World Position Offset that
-drifts the web through a smooth, flowing 3D field (sum of sines) sampled relative to the actor.
+floats every point ON ITS OWN: each instance carries point indices in PerInstanceCustomData 0/1 (set by the Weaver's
+TagWeb / TagAnchors functions, DSL in Tools/weaver_v2_dsl.py), and each index gets its own phase and speed (v3; v1/v2
+used one smooth field, so neighbours moved together).
 
-Straight lines: the field is NOT sampled per vertex (the engine cylinder has height segments, so per-vertex sampling
-bent the lines). Each instance samples it only at its two local end caps, A = local (0,0,-50) and B = (0,0,+50) in
-world space, and every vertex takes lerp(F(A), F(B), w), w = the vertex's position projected onto A->B (0 at A, 1 at B; computed in
+Straight lines: the float is NOT evaluated per vertex position (the engine cylinder has height segments, so per-vertex sampling
+bent the lines). A line uses the floats of its two points, F(idA) at its -z cap A = local (0,0,-50) and F(idB) at
++z cap B, and every vertex takes lerp(F(idA), F(idB), w), w = the vertex's position projected onto A->B (0 at A, 1 at B; computed in
 world space because LocalPosition's z did not give a per-ring-constant weight and widened the lines into bands). A line (LINE_XF: pivot at the midpoint,
 z scale = length / 100) therefore stays a straight segment whose ends sit exactly where its two points move to; a
 point sphere (1.6 cm) samples two spots < 1 cm apart, so it moves as a solid dot. GPU only, stacks on the note jumps.
 
 Params (group Idle on M_WeaverGlow):
   IdleAmpCm    6.0   how far each vertex wanders
-  IdleScaleCm  45    size of the flow pattern (smaller = neighbours move more independently)
   IdleSpeed    0.5   how fast the pattern flows
 
 The 4 Weaver ISMs (Points, Lines, InterLines, AnchorLines) get M_WeaverGlow; the BP's SetXParameterValueOnMaterials
@@ -28,22 +29,25 @@ MEL = unreal.MaterialEditingLibrary
 TAG = 'WeaverIdle'
 
 FIELD = r'''
+// each point index gets its own phase + speed, so every point floats on its own (no shared field)
 float t = T * Speed;
-float s = 1.0 / max(Scale, 1.0);
-float3 pa = RelA * s;
-float3 pb = RelB * s;
-float3 oa, ob;
-oa.x = sin(pa.y * 1.3 + pa.z * 0.7 + t * 1.1) + 0.5 * sin(pa.x * 2.1 - pa.z * 1.7 + t * 1.9 + 1.3);
-oa.y = sin(pa.z * 1.1 + pa.x * 0.9 + t * 0.9 + 2.0) + 0.5 * sin(pa.y * 1.9 + pa.x * 1.3 - t * 1.7);
-oa.z = sin(pa.x * 1.2 - pa.y * 0.8 + t * 1.3 + 4.0) + 0.5 * sin(pa.z * 2.3 + pa.y * 1.1 + t * 2.1 + 0.7);
-ob.x = sin(pb.y * 1.3 + pb.z * 0.7 + t * 1.1) + 0.5 * sin(pb.x * 2.1 - pb.z * 1.7 + t * 1.9 + 1.3);
-ob.y = sin(pb.z * 1.1 + pb.x * 0.9 + t * 0.9 + 2.0) + 0.5 * sin(pb.y * 1.9 + pb.x * 1.3 - t * 1.7);
-ob.z = sin(pb.x * 1.2 - pb.y * 0.8 + t * 1.3 + 4.0) + 0.5 * sin(pb.z * 2.3 + pb.y * 1.1 + t * 2.1 + 0.7);
+float3 oa = 0, ob = 0;
+for (int e = 0; e < 2; e++)
+{
+    float id = e == 0 ? IdA : IdB;
+    float3 ph = frac(id * float3(0.6180339, 0.4142135, 0.7320508) + 0.123) * 6.2831853;
+    float f = 0.75 + 0.5 * frac(id * 0.3819660 + 0.5);
+    float3 o;
+    o.x = sin(t * f * 1.1 + ph.x) + 0.5 * sin(t * f * 1.9 + ph.y * 1.7);
+    o.y = sin(t * f * 0.9 + ph.y) + 0.5 * sin(t * f * 1.7 + ph.z * 1.3);
+    o.z = sin(t * f * 1.3 + ph.z) + 0.5 * sin(t * f * 2.1 + ph.x * 1.1);
+    if (e == 0) oa = o; else ob = o;
+}
 float3 ab = RelB - RelA;
 float w = saturate(dot(RelV - RelA, ab) / max(dot(ab, ab), 1e-4));
 return lerp(oa, ob, w) * (Amp / 1.5);
 '''
-PARAMS = {'IdleAmpCm': 6.0, 'IdleScaleCm': 45.0, 'IdleSpeed': 0.5}
+PARAMS = {'IdleAmpCm': 6.0, 'IdleSpeed': 0.5}
 
 
 def material():
@@ -91,13 +95,17 @@ def material():
     MEL.connect_material_expressions(ap, '', rel_v, 'B')
     t = E(unreal.MaterialExpressionTime, -900, 760)
     amp = scal('IdleAmpCm', PARAMS['IdleAmpCm'], 840)
-    sc = scal('IdleScaleCm', PARAMS['IdleScaleCm'], 920)
     sp = scal('IdleSpeed', PARAMS['IdleSpeed'], 1000)
 
     cu = E(unreal.MaterialExpressionCustom, -600, 700)
     cu.set_editor_property('code', FIELD)
     cu.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT3)
-    srcs = (('RelA', rel_a), ('RelB', rel_b), ('RelV', rel_v), ('T', t), ('Amp', amp), ('Scale', sc), ('Speed', sp))
+    ida = E(unreal.MaterialExpressionPerInstanceCustomData, -900, 1080)
+    ida.set_editor_property('data_index', 0)
+    idb = E(unreal.MaterialExpressionPerInstanceCustomData, -900, 1160)
+    idb.set_editor_property('data_index', 1)
+    srcs = (('RelA', rel_a), ('RelB', rel_b), ('RelV', rel_v), ('IdA', ida), ('IdB', idb), ('T', t), ('Amp', amp),
+            ('Speed', sp))
     ins = []
     for n, _ in srcs:
         ci = unreal.CustomInput()
@@ -131,5 +139,38 @@ def assign(m):
     print('Weaver ISMs newly on M_WeaverGlow:', n)
 
 
+def weaver_graphs(dsl_json):
+    import json
+    from editor_toolset.toolsets.blueprint import BlueprintTools as B
+    F = json.load(open(dsl_json))
+    bp = unreal.load_asset(WEAVER)
+    gp = WEAVER + '.BP_Entity_Weaver:'
+    for fn in ('TagWeb', 'TagAnchors', 'DrawAnchors'):
+        g = B.add_function_graph(bp, fn)
+        for n in B.find_nodes(g):
+            if 'FunctionEntry' not in n.get_class().get_name():
+                B.delete_node(n)
+        B.write_graph_dsl(g, F[fn])
+        print('wrote', fn)
+    # splice (CallFunction|TagWeb) right after BuildLook's DrawWeb call (BuildLook itself is not rewritten)
+    g = unreal.load_object(None, gp + 'BuildLook')
+    ii = B.get_node_infos(B.find_nodes(g))
+    if not any(str(i.type_id) == '|TagWeb' for i in ii):
+        src = [i for i in ii if str(i.type_id) == '|DrawWeb'][0]
+        then = [p for p in src.output_pins if str(p.name) == 'then'][0]
+        olds = list(then.connected_pins)
+        n = B.create_node(g, 'CallFunction|TagWeb', unreal.IntPoint(src.position.x + 150, src.position.y + 200))
+        ni = B.get_node_infos([n.node if hasattr(n, 'node') else n])[0]
+        for t in olds: B.break_pins(then.pin_id, t)
+        B.connect_pins(then.pin_id, [p for p in ni.input_pins if str(p.name) == 'execute'][0].pin_id)
+        for t in olds: B.connect_pins([p for p in ni.output_pins if str(p.name) == 'then'][0].pin_id, t)
+        print('hooked TagWeb after DrawWeb in BuildLook')
+    unreal.BlueprintEditorLibrary.compile_blueprint(bp)
+    print('status', bp.get_editor_property('status'))
+    EAL.save_asset(WEAVER)
+
+
 if __name__ != 'bwi_noop':
     assign(material())
+    if 'WEAVER_DSL_JSON' in globals():
+        weaver_graphs(WEAVER_DSL_JSON)
