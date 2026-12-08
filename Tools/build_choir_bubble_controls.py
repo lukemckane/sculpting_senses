@@ -20,6 +20,11 @@ Parameter groups (all on M_ChoirBubble / MI_ChoirBubble):
   Motion        Period, EnvA/B/C (grow / hold / shrink timing), JitterCm, BobAmpCm, BobFreq, AvoidRadiusCm, AvoidPushCm
 Runtime still sets Color and Presence (BP_Entity_Choir), so those two are not for hand-tuning.
 
+Floor projection: MI_SculptBubble (Content/Sculpt/Sculpture) is a child of MI_ChoirBubble with the FloorStatic static
+switch on (presence from ISM custom data, no envelope, no WPO). BP_SculptureGenerator puts it on ISM_Orb, so the floor
+bubbles follow every MI_ChoirBubble tweak and the gradient automatically. Override nothing on MI_SculptBubble unless
+the floor should differ on purpose.
+
 Note: Tools/build_choir_materials.py rebuilds M_ChoirBubble from scratch; it runs this script afterwards.
 """
 import unreal
@@ -33,6 +38,8 @@ CHOIR = '/Game/Sculpt/Entities/BP_Entity_Choir'
 EAL = unreal.EditorAssetLibrary
 MEL = unreal.MaterialEditingLibrary
 TAG = 'BubbleCtl'
+FLOOR_SWITCH = 'FloorStatic'
+FLOOR_MI = '/Game/Sculpt/Sculpture/MI_SculptBubble'
 
 FILM_CODE = r'''
 float3 n = normalize(N);
@@ -116,6 +123,25 @@ def upgrade():
     P = {n: first(unreal.MaterialExpressionScalarParameter, n) for n in ('RimI', 'BaseI', 'HiI', 'Swirl')}
     assert all([lp, nrm, cam, t, rnd, col, pres, env] + list(P.values())), 'missing base nodes'
 
+    # Floor copy (MI_SculptBubble, FloorStatic on): presence from ISM custom data 0 (the generator's gaze value),
+    # no life-cycle envelope. FloorStatic off (the Choir itself) compiles to exactly the old graph.
+    cd = E(unreal.MaterialExpressionPerInstanceCustomData, -1300, 1500)
+    cd.set_editor_property('data_index', 0)
+    cd.set_editor_property('const_default_value', 1.0)
+    one = E(unreal.MaterialExpressionConstant, -1300, 1600)
+    one.set_editor_property('r', 1.0)
+
+    def floor_switch(off, on, yy):
+        sw = E(unreal.MaterialExpressionStaticSwitchParameter, -1100, yy)
+        sw.set_editor_property('parameter_name', FLOOR_SWITCH)
+        sw.set_editor_property('group', 'Runtime (set by BP)')
+        MEL.connect_material_expressions(off, '', sw, 'False')
+        MEL.connect_material_expressions(on, '', sw, 'True')
+        return sw
+
+    pres = floor_switch(pres, cd, 1500)
+    env = floor_switch(env, one, 1650)
+
     y = 1800
     for n, (v, grp) in NEW_SCALARS.items():
         s = E(unreal.MaterialExpressionScalarParameter, -1500, y)
@@ -184,10 +210,47 @@ def upgrade():
             n = str(e.get_editor_property('parameter_name'))
             if n in GROUPS:
                 e.set_editor_property('group', GROUPS[n])
+    floor_wpo(m)
     MEL.recompile_material(m)
     EAL.save_asset(MAT)
     print('upgraded', MAT)
     return m
+
+
+def floor_wpo(m):
+    """WPO -> FloorStatic switch (False: the Choir's drift/collapse, True: 0). Not tagged BubbleCtl, so upgrade()
+    never deletes it; skipped when already in place."""
+    P = unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET
+    src = MEL.get_material_property_input_node(m, P)
+    if isinstance(src, unreal.MaterialExpressionStaticSwitchParameter) and             str(src.get_editor_property('parameter_name')) == FLOOR_SWITCH:
+        return
+    if src is None:
+        raise RuntimeError('M_ChoirBubble has no WPO input to wrap')
+    sw = MEL.create_material_expression(m, unreal.MaterialExpressionStaticSwitchParameter, 200, 1600)
+    sw.set_editor_property('desc', 'BubbleFloorWPO')
+    sw.set_editor_property('parameter_name', FLOOR_SWITCH)
+    sw.set_editor_property('group', 'Runtime (set by BP)')
+    zero = MEL.create_material_expression(m, unreal.MaterialExpressionConstant, 0, 1700)
+    zero.set_editor_property('desc', 'BubbleFloorWPO')
+    MEL.connect_material_expressions(src, '', sw, 'False')
+    MEL.connect_material_expressions(zero, '', sw, 'True')
+    MEL.connect_material_property(sw, '', P)
+
+
+def floor_instance():
+    """MI_SculptBubble = child of MI_ChoirBubble with FloorStatic on: the sculpture's floor bubbles (generator ISM_Orb)
+    inherit every manual tweak made on MI_ChoirBubble and the shared OilGradient curve."""
+    if EAL.does_asset_exist(FLOOR_MI):
+        fmi = unreal.load_asset(FLOOR_MI)
+    else:
+        fmi = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            FLOOR_MI.split('/')[-1], FLOOR_MI.rsplit('/', 1)[0], unreal.MaterialInstanceConstant,
+            unreal.MaterialInstanceConstantFactoryNew())
+    fmi.set_editor_property('parent', unreal.load_asset(MI))
+    MEL.set_material_instance_static_switch_parameter_value(fmi, FLOOR_SWITCH, True)
+    MEL.update_material_instance(fmi)
+    EAL.save_asset(FLOOR_MI)
+    print('floor instance', FLOOR_MI, MEL.get_material_instance_static_switch_parameter_value(fmi, FLOOR_SWITCH))
 
 
 def instance(m):
@@ -217,3 +280,4 @@ def instance(m):
 
 if __name__ != 'bcc_noop':
     instance(upgrade())
+    floor_instance()

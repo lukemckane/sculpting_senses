@@ -36,7 +36,7 @@ float key = pow(saturate(dot(r, normalize(float3(0.45, -0.3, 0.85)))), 160.0)
 '''
 
 FACE_EMISSIVE = GLASS_COMMON + r'''
-float3 tint = lerp(Col, float3(0.8, 0.95, 1.0), 0.45);
+float3 tint = lerp(Col, float3(0.8, 0.95, 1.0), PaleMix);
 float3 e = tint * BodyI + (tint * 0.5 + fr) * fr * RimI + band * BandI * tint + streak * StreakI * tint + key * GlintI;
 return e * Pres * Glow;
 '''
@@ -46,7 +46,7 @@ return saturate(BaseOp + fr.g * RimOp + band * 0.25 + streak * 0.2 + key) * satu
 '''
 
 EDGE_EMISSIVE = r'''
-float3 tint = lerp(Col, float3(0.75, 1.0, 0.92), 0.55);
+float3 tint = lerp(Col, float3(0.75, 1.0, 0.92), PaleMix);
 return tint * EdgeI * Pres * Glow;
 '''
 
@@ -142,25 +142,28 @@ def build(name, parts, defaults, refraction, sculpt=False):
 
 
 def main():
-    face_extra = ['BodyI', 'RimI', 'BandI', 'StreakI', 'GlintI']
+    face_extra = ['BodyI', 'RimI', 'BandI', 'StreakI', 'GlintI', 'PaleMix']
     build('M_FacetGlass', {
         unreal.MaterialProperty.MP_EMISSIVE_COLOR: (FACE_EMISSIVE, face_extra),
         unreal.MaterialProperty.MP_OPACITY: (FACE_OPACITY, ['BaseOp', 'RimOp']),
-    }, {'BodyI': 0.12, 'RimI': 2.4, 'BandI': 1.0, 'StreakI': 0.7, 'GlintI': 6.0, 'BaseOp': 0.12, 'RimOp': 0.7, 'IOR': 1.12}, True)
+    }, {'BodyI': 0.12, 'RimI': 2.4, 'BandI': 1.0, 'StreakI': 0.7, 'GlintI': 6.0, 'PaleMix': 0.45, 'BaseOp': 0.12, 'RimOp': 0.7,
+        'IOR': 1.12}, True)
     build('M_FacetGlassEdge', {
-        unreal.MaterialProperty.MP_EMISSIVE_COLOR: (EDGE_EMISSIVE, ['EdgeI']),
+        unreal.MaterialProperty.MP_EMISSIVE_COLOR: (EDGE_EMISSIVE, ['EdgeI', 'PaleMix']),
         unreal.MaterialProperty.MP_OPACITY: ('return 0.85 * saturate(Pres);', []),
-    }, {'EdgeI': 2.0}, False)
+    }, {'EdgeI': 2.0, 'PaleMix': 0.55}, False)
+    # Floor copies: Tint is overwritten at runtime with Settings.EntityColors[Facet] (generator FloorColorSetup); a
+    # lower PaleMix than the entity's so the chosen colour reads on the projected floor.
     tint = (0.55, 0.85, 1.0, 1.0)
     build('M_SculptFacetGlass', {
         unreal.MaterialProperty.MP_EMISSIVE_COLOR: (FACE_EMISSIVE, face_extra),
         unreal.MaterialProperty.MP_OPACITY: (FACE_OPACITY, ['BaseOp', 'RimOp']),
-    }, {'BodyI': 0.35, 'RimI': 3.0, 'BandI': 1.2, 'StreakI': 0.9, 'GlintI': 6.0, 'BaseOp': 0.3, 'RimOp': 0.7,
-        'Glow': 1.0, 'Tint': tint}, False, sculpt=True)
+    }, {'BodyI': 0.35, 'RimI': 3.0, 'BandI': 1.2, 'StreakI': 0.9, 'GlintI': 6.0, 'PaleMix': 0.15, 'BaseOp': 0.3,
+        'RimOp': 0.7, 'Glow': 1.0, 'Tint': tint}, False, sculpt=True)
     build('M_SculptFacetGlassEdge', {
-        unreal.MaterialProperty.MP_EMISSIVE_COLOR: (EDGE_EMISSIVE, ['EdgeI']),
+        unreal.MaterialProperty.MP_EMISSIVE_COLOR: (EDGE_EMISSIVE, ['EdgeI', 'PaleMix']),
         unreal.MaterialProperty.MP_OPACITY: ('return 0.85 * saturate(Pres);', []),
-    }, {'EdgeI': 2.0, 'Glow': 1.0, 'Tint': tint}, False, sculpt=True)
+    }, {'EdgeI': 2.0, 'PaleMix': 0.2, 'Glow': 1.0, 'Tint': tint}, False, sculpt=True)
 
 
 main()

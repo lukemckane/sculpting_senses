@@ -2,8 +2,9 @@
 
 M_SculptConcrete  (ISM_Box)  = M_MonolithConcrete's Custom HLSL (+ NScale noise scaling), but TRANSLUCENT, Presence 1,
                                Opacity = PerInstanceCustomData[0], own darker values (CONCRETE dict below)
-M_SculptBubble    (ISM_Orb)  = M_ChoirBubble's "Look" Custom HLSL, ADDITIVE, static (no WPO / life cycle),
-                               brightness × PerInstanceCustomData[0]
+M_SculptBubble    (ISM_Orb)  SUPERSEDED: the floor bubble is MI_SculptBubble (child of MI_ChoirBubble, FloorStatic on),
+                               so it inherits every manual Choir tweak (build_choir_bubble_controls.py)
+M_SculptConcrete 'Color' param is set at runtime from Settings.EntityColors[Monolith] (generator FloorColorSetup).
 The generator writes custom data 0 = "was the participant looking at the lead entity" (0.15–1) per piece.
 The Custom code is copied from the live entity materials so the looks stay in sync (re-run after editing those).
 """
@@ -84,6 +85,18 @@ def const3(E, rgb, x, y):
     return c
 
 
+def color_param(E, rgb, x, y):
+    """'Color' vector param (RGB): BP_SculptureGenerator.FloorColorSetup sets it from Settings.EntityColors."""
+    p = E(unreal.MaterialExpressionVectorParameter, x - 200, y)
+    p.set_editor_property('parameter_name', 'Color')
+    p.set_editor_property('default_value', unreal.LinearColor(*rgb, 1))
+    k = E(unreal.MaterialExpressionComponentMask, x, y)
+    for c in ('r', 'g', 'b'):
+        k.set_editor_property(c, True)
+    MEL.connect_material_expressions(p, '', k, '')
+    return k
+
+
 # Sculpture pieces are 5-20 cm cubes seen top-down by the capture (no dark-scene exposure), so the Monolith's values
 # (Tone 2.4, 14 cm edge fade) turn them into flat white squares. Own values here; M_MonolithConcrete is never touched.
 # NScale shrinks the noise features (mottling/grain/pores/streaks) to suit the small pieces.
@@ -119,7 +132,7 @@ def build_concrete():
     v = CONCRETE
     inputs = [('LP', lp), ('S', a2), ('Nrm', E(unreal.MaterialExpressionVertexNormalWS, -1200, 300)),
               ('Rnd', E(unreal.MaterialExpressionPerInstanceRandom, -1200, 400)),
-              ('Col', const3(E, (0.85, 0.92, 1.0), -1200, 500)), ('Pres', const(E, 1.0, -1200, 600)),
+              ('Col', color_param(E, (0.85, 0.92, 1.0), -1200, 500)), ('Pres', const(E, 1.0, -1200, 600)),
               ('FadeCm', const(E, v['FadeCm'], -1200, 680)), ('Sharp', const(E, v['Sharp'], -1200, 760)),
               ('GlowI', const(E, v['GlowI'], -1200, 840)), ('CoreI', const(E, v['CoreI'], -1200, 920)),
               ('Tone', const(E, v['Tone'], -1200, 1000)), ('LightMin', const(E, v['LightMin'], -1200, 1080)),
@@ -133,6 +146,9 @@ def build_concrete():
 
 
 def build_bubble():
+    """SUPERSEDED (floor copy now MI_SculptBubble, a child of MI_ChoirBubble with FloorStatic on; see
+    Tools/build_choir_bubble_controls.py). Kept for reference; the ISM_Orb no longer uses M_SculptBubble."""
+    raise RuntimeError('M_SculptBubble is superseded by MI_SculptBubble (build_choir_bubble_controls.py)')
     src = '/Game/Sculpt/Entities/Materials/M_ChoirBubble'
     code = custom_code(src, 'Look')
     m, full = new_material('M_SculptBubble', unreal.BlendMode.BLEND_ADDITIVE)
@@ -156,5 +172,5 @@ import sys
 _only = getattr(sys, 'sculpt_build_only', None)  # set sys.sculpt_build_only = 'concrete' to rebuild just one
 if _only in (None, 'concrete'):
     build_concrete()
-if _only in (None, 'bubble'):
+if _only == 'bubble':
     build_bubble()
